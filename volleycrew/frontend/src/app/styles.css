@@ -2253,20 +2253,20 @@ button.court-player:disabled {
   place-items: center;
   min-height: 36px;
   border-radius: 10px;
-  color: #89927f;
+  color: var(--muted);
   font-size: 0.875rem;
 }
 .ranking-position.place-1 {
   background: #f4ecd5;
-  color: #967133;
+  color: #785821;
 }
 .ranking-position.place-2 {
   background: #edf0e9;
-  color: #71806a;
+  color: var(--muted);
 }
 .ranking-position.place-3 {
   background: #f3e8df;
-  color: #94735d;
+  color: #755742;
 }
 .ranking-points {
   text-align: right;

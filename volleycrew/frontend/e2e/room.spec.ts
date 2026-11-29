@@ -445,6 +445,7 @@ test("attendance, court swap, signature PDF and private correction", async ({
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
+    expect(await audit(playerPage)).toEqual([]);
     await playerPage.screenshot({
       path: info.outputPath(`ranking-${width}.png`),
       fullPage: true,
