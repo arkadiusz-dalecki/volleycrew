@@ -210,6 +210,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/meetings/{meeting_id}/matches/next": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start Next Match */
+        post: operations["startNextMatch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/meetings/{meeting_id}/offers": {
         parameters: {
             query?: never;
@@ -1202,6 +1219,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/meetings/{meeting_id}/results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Meeting Results */
+        get: operations["getMeetingResults"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/meetings/{meeting_id}/teams": {
         parameters: {
             query?: never;
@@ -1358,6 +1392,8 @@ export interface components {
         AdminResultView: {
             /** Algorithm */
             algorithm: string;
+            /** Match Number */
+            match_number: number;
             /**
              * Meeting Id
              * Format: uuid
@@ -1396,6 +1432,7 @@ export interface components {
              * @enum {string}
              */
             state: "played" | "no_sets";
+            teams: components["schemas"]["HistoricalTeams"];
         };
         /** AdmitPlayer */
         AdmitPlayer: {
@@ -1481,6 +1518,8 @@ export interface components {
             attendance_revision: number;
             /** Can Confirm */
             can_confirm: boolean;
+            /** Completed Matches */
+            completed_matches: number;
             /** Confirmed At */
             confirmed_at: string | null;
             /**
@@ -1964,6 +2003,11 @@ export interface components {
              * @default false
              */
             is_exception: boolean;
+            /**
+             * Next Match In Progress
+             * @default false
+             */
+            next_match_in_progress: boolean;
             /**
              * Participant Count
              * @default 0
@@ -2475,6 +2519,8 @@ export interface components {
             delta_a: string;
             /** Delta B */
             delta_b: string;
+            /** Match Number */
+            match_number: number;
             /**
              * Meeting Id
              * Format: uuid
@@ -2669,6 +2715,8 @@ export interface components {
             delta_a: string;
             /** Delta B */
             delta_b: string;
+            /** Match Number */
+            match_number: number;
             /**
              * Meeting Id
              * Format: uuid
@@ -2695,6 +2743,8 @@ export interface components {
         ResultView: {
             /** Algorithm */
             algorithm: string;
+            /** Match Number */
+            match_number: number;
             /**
              * Meeting Id
              * Format: uuid
@@ -2725,6 +2775,7 @@ export interface components {
              * @enum {string}
              */
             state: "played" | "no_sets";
+            teams: components["schemas"]["HistoricalTeams"];
         };
         /** ResultsPage */
         ResultsPage: {
@@ -4127,6 +4178,88 @@ export interface operations {
             };
         };
     };
+    startNextMatch: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                meeting_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VersionInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttendanceView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     getSeatOffers: {
         parameters: {
             query?: never;
@@ -4525,7 +4658,9 @@ export interface operations {
     };
     getAdminResult: {
         parameters: {
-            query?: never;
+            query?: {
+                match_number?: number | null;
+            };
             header?: never;
             path: {
                 meeting_id: string;
@@ -4683,7 +4818,9 @@ export interface operations {
     };
     previewResultCorrection: {
         parameters: {
-            query?: never;
+            query?: {
+                match_number?: number | null;
+            };
             header?: never;
             path: {
                 meeting_id: string;
@@ -4843,7 +4980,9 @@ export interface operations {
     };
     correctResult: {
         parameters: {
-            query?: never;
+            query?: {
+                match_number?: number | null;
+            };
             header: {
                 "Idempotency-Key": string;
             };
@@ -9211,7 +9350,9 @@ export interface operations {
     };
     getResult: {
         parameters: {
-            query?: never;
+            query?: {
+                match_number?: number | null;
+            };
             header?: never;
             path: {
                 meeting_id: string;
@@ -9227,6 +9368,82 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ResultView"] | null;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getMeetingResults: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meeting_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultView"][];
                 };
             };
             /** @description Unauthorized */

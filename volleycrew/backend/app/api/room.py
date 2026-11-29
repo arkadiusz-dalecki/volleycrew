@@ -66,6 +66,8 @@ async def change(db, meeting_id, actor, body, key, request, action, team=False):
             await room.release_reservation(db, meeting, body.player_id, actor.id, at)
         elif action == "correct":
             await room.correct(db, meeting, body, actor.id, at)
+        elif action == "start_next_match":
+            await room.start_next_match(db, meeting, actor.id, at)
         elif action == "generate":
             await room.generate(db, meeting, body.mode, actor.id, at)
         elif action == "edit_teams":
@@ -175,6 +177,17 @@ async def public_teams(meeting_id: UUID, _player: User, db: DB):
 )
 async def private_teams(meeting_id: UUID, _actor: Admin, db: DB):
     return await room.teams_view(db, await meeting_or_404(db, meeting_id), private=True)
+
+
+@router.post(
+    "/admin/meetings/{meeting_id}/matches/next",
+    response_model=AttendanceView,
+    operation_id="startNextMatch",
+)
+async def start_next_match(
+    meeting_id: UUID, body: VersionInput, actor: Admin, db: DB, key: RetryKey, request: Request
+):
+    return await change(db, meeting_id, actor, body, key, request, "start_next_match")
 
 
 @router.post(

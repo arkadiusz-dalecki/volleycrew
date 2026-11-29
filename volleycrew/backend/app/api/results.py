@@ -28,6 +28,7 @@ router = APIRouter(
 RetryKey = Annotated[UUID, Header(alias="Idempotency-Key")]
 Limit = Annotated[int, Query(ge=1, le=100)]
 Offset = Annotated[int, Query(ge=0)]
+MatchNumber = Annotated[int, Query(ge=1, le=2147483647)]
 
 
 @router.post(
@@ -44,8 +45,14 @@ async def preview(meeting_id: UUID, body: ScoreInput, _actor: Admin, db: DB):
     response_model=ResultPreview,
     operation_id="previewResultCorrection",
 )
-async def correction_preview(meeting_id: UUID, body: CorrectionPreview, _actor: Admin, db: DB):
-    return await results.preview(db, meeting_id, body, correction=True)
+async def correction_preview(
+    meeting_id: UUID,
+    body: CorrectionPreview,
+    _actor: Admin,
+    db: DB,
+    match_number: MatchNumber | None = None,
+):
+    return await results.preview(db, meeting_id, body, correction=True, match_number=match_number)
 
 
 @router.post(
@@ -54,9 +61,11 @@ async def correction_preview(meeting_id: UUID, body: CorrectionPreview, _actor: 
 async def save(
     meeting_id: UUID, body: SaveResult, actor: Admin, db: DB, key: RetryKey, request: Request
 ):
-    meeting = await results.save(db, meeting_id, body, actor.id, key, request.app.state.clock)
+    meeting, number = await results.save(
+        db, meeting_id, body, actor.id, key, request.app.state.clock
+    )
     state = await db.get(results.RatingState, 1)
-    view = await results.result_view(db, meeting, state, private=True)
+    view = await results.result_view(db, meeting, state, number, private=True)
     await db.commit()
     return view
 
@@ -67,30 +76,69 @@ async def save(
     operation_id="correctResult",
 )
 async def correct(
-    meeting_id: UUID, body: CorrectResult, actor: Admin, db: DB, key: RetryKey, request: Request
+    meeting_id: UUID,
+    body: CorrectResult,
+    actor: Admin,
+    db: DB,
+    key: RetryKey,
+    request: Request,
+    match_number: MatchNumber | None = None,
 ):
-    meeting = await results.save(
-        db, meeting_id, body, actor.id, key, request.app.state.clock, correction=True
+    meeting, number = await results.save(
+        db,
+        meeting_id,
+        body,
+        actor.id,
+        key,
+        request.app.state.clock,
+        correction=True,
+        match_number=match_number,
     )
     state = await db.get(results.RatingState, 1)
-    view = await results.result_view(db, meeting, state, private=True)
+    view = await results.result_view(db, meeting, state, number, private=True)
     await db.commit()
     return view
 
 
-async def view(db, meeting_id, private=False):
-    state = await results.state_lock(db)
+async def result_meeting(db, meeting_id):
     meeting = await db.get(Meeting, meeting_id)
     if not meeting or meeting.deleted_at:
         raise DomainError(404, "not_found", "Nie znaleziono spotkania.")
-    return await results.result_view(db, meeting, state, private=private)
+    return meeting
+
+
+async def view(db, meeting_id, match_number, private=False):
+    state = await results.state_lock(db)
+    meeting = await result_meeting(db, meeting_id)
+    return await results.result_view(
+        db, meeting, state, match_number or meeting.completed_matches, private=private
+    )
+
+
+@router.get(
+    "/meetings/{meeting_id}/results",
+    response_model=list[ResultView],
+    operation_id="getMeetingResults",
+)
+async def meeting_results(meeting_id: UUID, _player: User, db: DB):
+    state = await results.state_lock(db)
+    meeting = await result_meeting(db, meeting_id)
+    return [
+        await results.result_view(db, meeting, state, number)
+        for number in range(1, meeting.completed_matches + 1)
+    ]
 
 
 @router.get(
     "/meetings/{meeting_id}/result", response_model=ResultView | None, operation_id="getResult"
 )
-async def public_result(meeting_id: UUID, _player: User, db: DB):
-    return await view(db, meeting_id)
+async def public_result(
+    meeting_id: UUID,
+    _player: User,
+    db: DB,
+    match_number: MatchNumber | None = None,
+):
+    return await view(db, meeting_id, match_number)
 
 
 @router.get(
@@ -98,8 +146,13 @@ async def public_result(meeting_id: UUID, _player: User, db: DB):
     response_model=AdminResultView | None,
     operation_id="getAdminResult",
 )
-async def admin_result(meeting_id: UUID, _actor: Admin, db: DB):
-    return await view(db, meeting_id, private=True)
+async def admin_result(
+    meeting_id: UUID,
+    _actor: Admin,
+    db: DB,
+    match_number: MatchNumber | None = None,
+):
+    return await view(db, meeting_id, match_number, private=True)
 
 
 @router.get("/ranking", response_model=RankingPage, operation_id="getRanking")

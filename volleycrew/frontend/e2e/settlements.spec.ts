@@ -784,7 +784,11 @@ test.describe("meeting settlements", () => {
         "paid",
       );
       await page.goto(`/meetings/${seed.correction}`);
-      await panel.getByRole("button", { name: /01 Obecność/ }).click();
+      await panel
+        .getByRole("region", { name: "Obecność", exact: true })
+        .locator("summary")
+        .filter({ hasText: "Lista obecności" })
+        .click();
       await panel.getByText("Osoby z rezerwy i dopisanie na sali").click();
       await panel
         .getByLabel("Dopisz istniejący profil")

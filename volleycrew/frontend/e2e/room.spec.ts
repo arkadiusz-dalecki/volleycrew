@@ -40,6 +40,27 @@ test("attendance, court swap, signature PDF and private correction", async ({
     name: "Panel organizatora",
     exact: true,
   });
+  const attendance = panel.getByRole("region", {
+    name: "Obecność",
+    exact: true,
+  });
+  const matches = panel.getByRole("region", { name: "Mecze", exact: true });
+  const firstMatch = matches.getByRole("article", {
+    name: "Mecz 1",
+    exact: true,
+  });
+  const navigation = matches.getByRole("navigation", {
+    name: "Nawigacja między meczami",
+  });
+  await expect(
+    attendance.getByRole("heading", { name: "Obecność", exact: true }),
+  ).toBeVisible();
+  await expect(
+    matches.getByRole("heading", { name: "Mecze", exact: true }),
+  ).toBeVisible();
+  await expect(
+    matches.getByText("Zatwierdź obecność", { exact: false }),
+  ).toBeVisible();
   await expect(
     panel.getByRole("button", { name: "Lista podpisów", exact: true }),
   ).toBeEnabled();
@@ -248,7 +269,10 @@ test("attendance, court swap, signature PDF and private correction", async ({
   await panel
     .getByRole("button", { name: "Otwórz składy do poprawy", exact: true })
     .click();
-  await panel.getByRole("button", { name: /01 Obecność/ }).click();
+  await attendance
+    .locator("summary")
+    .filter({ hasText: "Lista obecności" })
+    .click();
   const row = panel
     .locator(".attendance-list > li")
     .filter({ hasText: "Michał Nowak" });
@@ -315,7 +339,6 @@ test("attendance, court swap, signature PDF and private correction", async ({
   ).toHaveCount(0);
   // Finish the full room workflow: result, retry, public ELO and historical correction.
   await page.bringToFront();
-  await panel.getByRole("button", { name: /02 Drużyny/ }).click();
   await panel
     .getByRole("button", { name: "Wyrównaj według rankingu", exact: true })
     .click();
@@ -327,7 +350,18 @@ test("attendance, court swap, signature PDF and private correction", async ({
   await panel
     .getByRole("button", { name: "Zatwierdź składy", exact: true })
     .click();
-  await panel.getByRole("button", { name: /03 Wynik/ }).click();
+  const nextMeetingUrl = "**/api/v1/meetings/next";
+  await page.route(nextMeetingUrl, async (route) => {
+    const url = new URL(route.request().url());
+    url.pathname = `/api/v1/meetings/${seed.id}`;
+    await route.fulfill({ response: await route.fetch({ url: url.href }) });
+  });
+  await page.goto("/");
+  await firstMatch
+    .getByRole("link", { name: "Wpisz wynik", exact: true })
+    .click();
+  await expect(page).toHaveURL(`/meetings/${seed.id}`);
+  await page.unroute(nextMeetingUrl);
   await panel.getByLabel("Sety drużyny A", { exact: true }).fill("5");
   await panel.getByLabel("Sety drużyny B", { exact: true }).fill("3");
   await page.route(`**/api/v1/admin/meetings/${seed.id}/result`, (route) =>
@@ -505,6 +539,126 @@ test("attendance, court swap, signature PDF and private correction", async ({
   ).json();
   expect(finalResult.state).toBe("no_sets");
   expect(finalResult.revisions).toHaveLength(3);
+
+  const firstSegment = navigation.getByRole("button", { name: /^Mecz 1/ });
+  const secondSegment = navigation.getByRole("button", { name: /^Mecz 2/ });
+  const nextMatch = navigation.getByRole("button", {
+    name: "Następny mecz",
+    exact: true,
+  });
+  const previousMatch = navigation.getByRole("button", {
+    name: "Poprzedni mecz",
+    exact: true,
+  });
+  const secondMatchEditor = matches.getByRole("article", {
+    name: "Mecz 2",
+    exact: true,
+  });
+  await navigation
+    .getByRole("button", { name: "Dodaj mecz", exact: true })
+    .click();
+  await expect(secondSegment).toBeFocused();
+  await expect(secondSegment).toHaveAttribute("aria-current", "true");
+  await expect(firstSegment).toContainText("0:0");
+  await expect(firstMatch).toBeHidden();
+  await secondMatchEditor
+    .getByRole("button", { name: "Losuj składy", exact: true })
+    .click();
+  await secondMatchEditor
+    .getByRole("button", { name: "Zatwierdź składy", exact: true })
+    .click();
+  await expect(
+    secondMatchEditor.getByRole("heading", { name: "Składy", exact: true }),
+  ).toBeVisible();
+  await secondMatchEditor
+    .getByLabel("Sety drużyny A", { exact: true })
+    .fill("2");
+  await secondMatchEditor
+    .getByLabel("Sety drużyny B", { exact: true })
+    .fill("1");
+  await previousMatch.click();
+  await expect(
+    firstMatch.getByLabel("Wynik 0 do 0", { exact: true }),
+  ).toBeVisible();
+  await nextMatch.click();
+  await expect(
+    secondMatchEditor.getByLabel("Sety drużyny A", { exact: true }),
+  ).toHaveValue("2");
+  await expect(
+    secondMatchEditor.getByLabel("Sety drużyny B", { exact: true }),
+  ).toHaveValue("1");
+  await secondMatchEditor
+    .getByRole("button", { name: "Pokaż podgląd punktów", exact: true })
+    .click();
+  await secondMatchEditor
+    .getByRole("button", { name: "Zapisz wynik i ranking", exact: true })
+    .click();
+  await expect(
+    secondMatchEditor.getByLabel("Wynik 2 do 1", { exact: true }),
+  ).toBeVisible();
+  await expect(firstMatch).toBeHidden();
+  await page.reload();
+  await expect(
+    secondMatchEditor.getByLabel("Wynik 2 do 1", { exact: true }),
+  ).toBeVisible();
+
+  const swipeSurface = secondMatchEditor.getByRole("heading", {
+    name: "Mecz 2",
+    exact: true,
+  });
+  await swipeSurface.scrollIntoViewIfNeeded();
+  const bounds = (await swipeSurface.boundingBox())!;
+  const x = Math.round(bounds.x + 20);
+  const y = Math.round(bounds.y + bounds.height / 2);
+  if (info.project.name === "mobile") {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [{ x, y }],
+    });
+    for (const step of [20, 45, 90]) {
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchMove",
+        touchPoints: [{ x: x + step, y }],
+      });
+    }
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [],
+    });
+    await cdp.detach();
+  } else {
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 90, y, { steps: 5 });
+    await page.mouse.up();
+  }
+  await expect(firstSegment).toHaveAttribute("aria-current", "true");
+  await expect(previousMatch).toBeDisabled();
+  await expect(
+    firstMatch.getByLabel("Wynik 0 do 0", { exact: true }),
+  ).toBeVisible();
+  await secondSegment.click();
+  await expect(
+    secondMatchEditor.getByLabel("Wynik 2 do 1", { exact: true }),
+  ).toBeVisible();
+  await expect(nextMatch).toBeDisabled();
+  await playerPage.goto(`/meetings/${seed.id}`);
+  await expect(
+    playerPage.getByRole("heading", { name: "Wyniki spotkania" }),
+  ).toBeVisible();
+  await expect(
+    playerPage.getByLabel("Wynik 0 do 0", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    playerPage.getByLabel("Wynik 2 do 1", { exact: true }),
+  ).toBeVisible();
+  const secondMatch = playerPage.getByRole("article").filter({
+    has: playerPage.getByRole("heading", { name: "Mecz 2", exact: true }),
+  });
+  await secondMatch.getByText("Składy meczu 2", { exact: true }).click();
+  await expect(secondMatch.getByLabel("Składy na boisku")).toBeVisible();
+  expect(await audit(playerPage)).toEqual([]);
   await player.close();
   expect(renderErrors).toEqual([]);
 });

@@ -49,3 +49,6 @@ export function useRoomAction() {
       pending.current ? execute(pending.current) : Promise.resolve(),
   };
 }
+
+export type RoomAction = ReturnType<typeof useRoomAction>;
+export const headers = (key: string) => ({ "Idempotency-Key": key });

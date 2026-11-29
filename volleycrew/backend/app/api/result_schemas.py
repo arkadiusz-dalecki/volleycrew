@@ -75,11 +75,17 @@ class RevisionView(BaseModel):
     actor: PublicPlayer
 
 
+class HistoricalTeams(BaseModel):
+    team_a: list[PublicPlayer]
+    team_b: list[PublicPlayer]
+
+
 class ResultView(BaseModel):
     meeting_id: UUID
     meeting_version: int
     rating_version: int
     starts_at: datetime
+    match_number: int
     revision: int
     state: Literal["played", "no_sets"]
     sets_a: int
@@ -88,11 +94,7 @@ class ResultView(BaseModel):
     outcome: OutcomeView
     players: list[RatingChange]
     revisions: list[RevisionView]
-
-
-class HistoricalTeams(BaseModel):
-    team_a: list[PublicPlayer]
-    team_b: list[PublicPlayer]
+    teams: HistoricalTeams
 
 
 class AdminResultView(ResultView):
@@ -117,6 +119,7 @@ class RankingPage(BaseModel):
 class ResultSummary(BaseModel):
     meeting_id: UUID
     starts_at: datetime
+    match_number: int
     revision: int
     sets_a: int
     sets_b: int

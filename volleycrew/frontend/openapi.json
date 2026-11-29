@@ -71,6 +71,10 @@
             "title": "Algorithm",
             "type": "string"
           },
+          "match_number": {
+            "title": "Match Number",
+            "type": "integer"
+          },
           "meeting_id": {
             "format": "uuid",
             "title": "Meeting Id",
@@ -139,6 +143,9 @@
             ],
             "title": "State",
             "type": "string"
+          },
+          "teams": {
+            "$ref": "#/components/schemas/HistoricalTeams"
           }
         },
         "required": [
@@ -146,6 +153,7 @@
           "meeting_version",
           "rating_version",
           "starts_at",
+          "match_number",
           "revision",
           "state",
           "sets_a",
@@ -154,6 +162,7 @@
           "outcome",
           "players",
           "revisions",
+          "teams",
           "reasons",
           "squads"
         ],
@@ -397,6 +406,10 @@
             "title": "Can Confirm",
             "type": "boolean"
           },
+          "completed_matches": {
+            "title": "Completed Matches",
+            "type": "integer"
+          },
           "confirmed_at": {
             "anyOf": [
               {
@@ -450,6 +463,7 @@
           "meeting_id",
           "version",
           "status",
+          "completed_matches",
           "attendance_revision",
           "confirmed_at",
           "can_confirm",
@@ -1532,6 +1546,11 @@
           "is_exception": {
             "default": false,
             "title": "Is Exception",
+            "type": "boolean"
+          },
+          "next_match_in_progress": {
+            "default": false,
+            "title": "Next Match In Progress",
             "type": "boolean"
           },
           "participant_count": {
@@ -2789,6 +2808,10 @@
             "title": "Delta B",
             "type": "string"
           },
+          "match_number": {
+            "title": "Match Number",
+            "type": "integer"
+          },
           "meeting_id": {
             "format": "uuid",
             "title": "Meeting Id",
@@ -2831,6 +2854,7 @@
         "required": [
           "meeting_id",
           "starts_at",
+          "match_number",
           "revision",
           "sets_a",
           "sets_b",
@@ -3277,6 +3301,10 @@
             "title": "Delta B",
             "type": "string"
           },
+          "match_number": {
+            "title": "Match Number",
+            "type": "integer"
+          },
           "meeting_id": {
             "format": "uuid",
             "title": "Meeting Id",
@@ -3311,6 +3339,7 @@
         "required": [
           "meeting_id",
           "starts_at",
+          "match_number",
           "revision",
           "sets_a",
           "sets_b",
@@ -3326,6 +3355,10 @@
           "algorithm": {
             "title": "Algorithm",
             "type": "string"
+          },
+          "match_number": {
+            "title": "Match Number",
+            "type": "integer"
           },
           "meeting_id": {
             "format": "uuid",
@@ -3381,6 +3414,9 @@
             ],
             "title": "State",
             "type": "string"
+          },
+          "teams": {
+            "$ref": "#/components/schemas/HistoricalTeams"
           }
         },
         "required": [
@@ -3388,6 +3424,7 @@
           "meeting_version",
           "rating_version",
           "starts_at",
+          "match_number",
           "revision",
           "state",
           "sets_a",
@@ -3395,7 +3432,8 @@
           "algorithm",
           "outcome",
           "players",
-          "revisions"
+          "revisions",
+          "teams"
         ],
         "title": "ResultView",
         "type": "object"
@@ -5484,6 +5522,119 @@
         ]
       }
     },
+    "/api/v1/admin/meetings/{meeting_id}/matches/next": {
+      "post": {
+        "operationId": "startNextMatch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "meeting_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Meeting Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VersionInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Start Next Match",
+        "tags": [
+          "room"
+        ]
+      }
+    },
     "/api/v1/admin/meetings/{meeting_id}/offers": {
       "get": {
         "operationId": "getSeatOffers",
@@ -6004,6 +6155,24 @@
               "title": "Meeting Id",
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "match_number",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 2147483647,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Match Number"
+            }
           }
         ],
         "responses": {
@@ -6216,6 +6385,24 @@
               "title": "Meeting Id",
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "match_number",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 2147483647,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Match Number"
+            }
           }
         ],
         "requestBody": {
@@ -6421,6 +6608,24 @@
               "format": "uuid",
               "title": "Meeting Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "match_number",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 2147483647,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Match Number"
             }
           },
           {
@@ -11802,6 +12007,24 @@
               "title": "Meeting Id",
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "match_number",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 2147483647,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Match Number"
+            }
           }
         ],
         "responses": {
@@ -11885,6 +12108,103 @@
           }
         },
         "summary": "Public Result",
+        "tags": [
+          "results"
+        ]
+      }
+    },
+    "/api/v1/meetings/{meeting_id}/results": {
+      "get": {
+        "operationId": "getMeetingResults",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "meeting_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Meeting Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ResultView"
+                  },
+                  "title": "Response Getmeetingresults",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Meeting Results",
         "tags": [
           "results"
         ]

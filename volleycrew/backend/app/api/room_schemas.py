@@ -75,6 +75,7 @@ class AttendanceView(BaseModel):
     meeting_id: UUID
     version: int
     status: str
+    completed_matches: int
     attendance_revision: int
     confirmed_at: datetime | None
     can_confirm: bool

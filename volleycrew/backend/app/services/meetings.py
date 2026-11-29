@@ -115,7 +115,9 @@ async def next_meeting(db: AsyncSession, at: datetime) -> MeetingSummary | None:
     candidates = [
         summary(row, True)
         for row in stored
-        if not row.deleted_at and row.status not in {"cancelled", "completed"}
+        if not row.deleted_at
+        and row.status != "cancelled"
+        and (row.status != "completed" or row.next_match_status is not None)
     ]
     # A stored override is authoritative even when moved into the past.
     original_dates = set(
@@ -358,6 +360,7 @@ async def detail(db: AsyncSession, row: Meeting) -> MeetingDetail:
     ).all()
     return MeetingDetail(
         **item.model_dump(),
+        next_match_in_progress=row.next_match_status is not None,
         participants=roster[0],
         waitlist=roster[1],
         awaiting_confirmation=[PublicPlayer.model_validate(player) for player in pending],
