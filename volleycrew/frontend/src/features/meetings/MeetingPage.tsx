@@ -20,6 +20,7 @@ import {
   MapPin,
   UsersRound,
   Volleyball,
+  Wallet,
 } from "lucide-react";
 import { api, unwrap } from "../../lib/api/client";
 import { dateLabel, hour, localDate, statusLabel } from "./dates";
@@ -167,9 +168,13 @@ export function MeetingPage() {
                       <p>
                         <MapPin size={16} />
                         {item.venue}
-                        {item.cost_grosz > 0 &&
-                          " · Koszt spotkania " + money(item.cost_grosz)}
                       </p>
+                      {item.cost_grosz > 0 && (
+                        <p>
+                          <Wallet size={16} aria-hidden="true" />
+                          Koszt spotkania {money(item.cost_grosz)}
+                        </p>
+                      )}
                     </div>
                     <div className="court-illustration" aria-hidden="true">
                       <div className="mini-court">

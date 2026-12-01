@@ -37,7 +37,7 @@ async def own(db, meeting, player_id, at):
         allocation=entry.allocation if entry else "none",
         position=position,
         offer=await offer_view(db, offer) if offer else None,
-        can_declare=meeting.status == "scheduled" and at < meeting.starts_at,
+        can_declare=enrollment.is_open(meeting),
         term_version=meeting.term_version,
         deadline=meeting.starts_at - timedelta(hours=24),
         priority_locked=at >= meeting.starts_at - timedelta(hours=24),

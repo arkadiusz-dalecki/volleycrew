@@ -212,8 +212,10 @@ test.describe("meeting settlements", () => {
           .click();
       }
       await edit("Koszt spotkania (PLN)", "240");
-      await expect(page.locator(".hero-date").locator("..")).toContainText(
-        pln(24000),
+      const hero = page.locator(".hero-copy");
+      await expect(hero.locator("p").nth(1)).toHaveText(slot.venue);
+      await expect(hero.locator("p").nth(2)).toHaveText(
+        `Koszt spotkania ${pln(24000)}`,
       );
       await member.reload();
       await expect(

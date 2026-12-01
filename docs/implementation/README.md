@@ -28,6 +28,8 @@ The technical architecture is the foundation of the plan based on a previous pro
 
 ## Progress and handover of work
 
+2026-12-01 E4/E9/E10 follow-up: [Home Assistant 0.3.9](tasks.md#e4e9e10-follow-up---home-assistant-039) packages multiple matches, places the cost below the venue, and closes signups at attendance confirmation.
+
 2026-11-26 E6/E8 follow-up: [multiple matches per meeting](tasks.md#e6e8-follow-up---multiple-matches-per-meeting). Migration 0015 preserves past results as match 1. See the follow-up for verification and deployment status.
 
 2026-11-26 post-release follow-up: meeting cost, per-occurrence edits and private settlements. [Verification report](settlements-report.md)

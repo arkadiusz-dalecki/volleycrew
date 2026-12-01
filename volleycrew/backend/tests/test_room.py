@@ -9,7 +9,7 @@ from app.domain.teams import split_teams, validate_teams
 from app.models.meetings import Meeting
 from tests.test_auth import PREFIX, mutate
 from tests.test_auth import system as system
-from tests.test_enrollment import as_player, counts, declaration, setup_group
+from tests.test_enrollment import as_player, counts, declaration, own, setup_group
 from tests.test_meetings import calendar_system as calendar_system
 from tests.test_schedule_changes import fresh, move
 
@@ -83,6 +83,25 @@ def test_team_modes(size):
 def test_invalid_sizes(size):
     with pytest.raises(ValueError):
         split_teams({UUID(int=i + 1): 1000 for i in range(size)}, "random")
+
+
+def test_signup_stays_open_until_attendance_confirmation(calendar_system):
+    device, clock, admin, _, member, _, meeting, ids = setup_group(calendar_system, 1)
+    after_confirmation = as_player(device, ids[1])
+    assert draft(admin, meeting).status_code == 200
+    start(clock, meeting)
+    assert own(member, meeting)["can_declare"]
+    assert declaration(member, meeting).status_code == 200
+    assert change(admin, meeting, "attendance/confirm").status_code == 422
+
+    assert draft(admin, meeting).status_code == 200
+    assert own(after_confirmation, meeting)["can_declare"]
+    confirmed = confirm(admin, meeting)
+    assert len(confirmed["players"]) == 2
+    assert not own(after_confirmation, meeting)["can_declare"]
+    response = declaration(after_confirmation, meeting)
+    assert response.status_code == 409
+    assert response.json()["code"] == "enrollment_closed"
 
 
 def test_draft_confirm_history_privacy_and_retry(calendar_system):
