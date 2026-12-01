@@ -5,79 +5,102 @@ import { api, unwrap } from "../../lib/api/client";
 import type { components } from "../../lib/api/schema";
 import { useRoomAction } from "../room/useRoomAction";
 import { Court, type Teams, type TeamPlayer } from "../room/Court";
-import { ResultSummary } from "./ResultCard";
+import { ResultSummary, ResultTeams } from "./ResultCard";
 import { delta, points } from "./format";
 type AdminResult = components["schemas"]["AdminResultView"];
 type Preview = components["schemas"]["ResultPreview"];
+type Lineup = Pick<Teams, "team_a" | "team_b">;
 type PresenceChange = components["schemas"]["PresenceCorrection"];
 
 export function ResultEditor({
   meetingId,
   version,
+  matchNumber: number,
+  savedMatch,
+  enabled,
+  canCorrectPresence,
+  teams,
 }: {
   meetingId: string;
   version: number;
+  matchNumber: number;
+  savedMatch: boolean;
+  enabled: boolean;
+  canCorrectPresence: boolean;
+  teams: Teams | null;
 }) {
+  const matchQuery =
+    number > 1 || savedMatch ? { match_number: number } : undefined;
   const result = useQuery({
-    queryKey: ["admin-result", meetingId],
+    queryKey: ["admin-result", meetingId, number],
     queryFn: async ({ signal }) =>
       unwrap(
         await api.GET("/api/v1/admin/meetings/{meeting_id}/result", {
-          params: { path: { meeting_id: meetingId } },
+          params: { path: { meeting_id: meetingId }, query: matchQuery },
           signal,
         }),
       ),
+    enabled,
     refetchInterval: 30_000,
   });
-  const teams = useQuery({
-    queryKey: ["room-teams", meetingId],
-    queryFn: async ({ signal }) =>
-      unwrap(
-        await api.GET("/api/v1/admin/meetings/{meeting_id}/teams", {
-          params: { path: { meeting_id: meetingId } },
-          signal,
-        }),
-      ),
-  });
-  if (result.isPending || teams.isPending)
-    return <p role="status">Wczytujemy formularz wyniku…</p>;
-  if (
-    (result.isError && result.data === undefined) ||
-    (teams.isError && teams.data === undefined)
-  )
-    return (
-      <>
-        <p className="form-error" role="alert">
-          Nie udało się pobrać wyniku lub składów.
-        </p>
-        <button
-          className="button"
-          onClick={() => {
-            void result.refetch();
-            void teams.refetch();
-          }}
-        >
-          Ponów
-        </button>
-      </>
-    );
+  const saved = result.data?.match_number === number ? result.data : null;
+  const lineup: Lineup | null = saved
+    ? {
+        team_a: saved.teams.team_a.map((player, position) => ({
+          player,
+          position,
+          rating: 0,
+        })),
+        team_b: saved.teams.team_b.map((player, position) => ({
+          player,
+          position,
+          rating: 0,
+        })),
+      }
+    : teams?.state === "confirmed"
+      ? teams
+      : null;
   return (
     <>
-      {(result.isError || teams.isError) && (
-        <p role="status" className="connection-notice">
-          Nie udało się odświeżyć wyniku. Pokazujemy ostatnio pobrane dane;
-          niezapisane zmiany pozostają w formularzu.
-        </p>
-      )}
-      {teams.data ? (
-        <Editor
-          meetingId={meetingId}
-          version={version}
-          saved={result.data ?? null}
-          teams={teams.data}
-        />
+      {result.isError && result.data === undefined ? (
+        <>
+          <p className="form-error" role="alert">
+            Nie udało się pobrać wyniku.
+          </p>
+          <button
+            className="button"
+            type="button"
+            onClick={() => void result.refetch()}
+          >
+            Ponów
+          </button>
+        </>
+      ) : result.isPending ? (
+        <p role="status">Wczytujemy formularz wyniku…</p>
       ) : (
-        <p className="form-note">Zatwierdź składy przed wpisaniem wyniku.</p>
+        <>
+          {result.isError && (
+            <p role="status" className="connection-notice">
+              Nie udało się odświeżyć wyniku. Pokazujemy ostatnio pobrane dane;
+              niezapisane zmiany pozostają w formularzu.
+            </p>
+          )}
+          {lineup ? (
+            <Editor
+              key={number}
+              meetingId={meetingId}
+              version={version}
+              matchNumber={number}
+              saved={saved}
+              teams={lineup}
+              canCorrectPresence={canCorrectPresence}
+            />
+          ) : (
+            <p className="form-note">
+              Zatwierdź składy przed wpisaniem wyniku.
+            </p>
+          )}
+        </>
       )}
     </>
   );
@@ -86,13 +109,17 @@ export function ResultEditor({
 function Editor({
   meetingId,
   version,
+  matchNumber,
   saved,
   teams,
+  canCorrectPresence,
 }: {
   meetingId: string;
   version: number;
+  matchNumber: number;
   saved: AdminResult | null;
-  teams: Teams;
+  teams: Lineup;
+  canCorrectPresence: boolean;
 }) {
   const action = useRoomAction();
   const hintId = useId();
@@ -191,6 +218,7 @@ function Editor({
     });
     setAddId("");
   }
+  const correctionQuery = { match_number: matchNumber };
   const common = {
     expected_version: baseVersion,
     sets_a: Number(aScore),
@@ -229,7 +257,13 @@ function Editor({
         ? unwrap(
             await api.POST(
               "/api/v1/admin/meetings/{meeting_id}/result-correction-preview",
-              { params: { path: { meeting_id: meetingId } }, body: correction },
+              {
+                params: {
+                  path: { meeting_id: meetingId },
+                  query: correctionQuery,
+                },
+                body: correction,
+              },
             ),
           )
         : unwrap(
@@ -253,6 +287,7 @@ function Editor({
                 {
                   params: {
                     path: { meeting_id: meetingId },
+                    query: correctionQuery,
                     header: { "Idempotency-Key": key },
                   },
                   body: { ...correction, expected_rating_version },
@@ -288,6 +323,7 @@ function Editor({
       {saved && (
         <>
           <ResultSummary result={saved} />
+          <ResultTeams result={saved} />
           <details className="result-private-reasons">
             <summary>Powody korekt — tylko organizator</summary>
             {Object.entries(saved.squads).map(([revision, squads]) => (
@@ -389,11 +425,16 @@ function Editor({
                 </small>
               </label>
               <details className="historical-team-edit">
-                <summary>Popraw historyczny skład i obecność</summary>
+                <summary>
+                  {canCorrectPresence
+                    ? "Popraw historyczny skład i obecność"
+                    : "Popraw historyczny skład"}
+                </summary>
                 <p className="form-note">
-                  Dotknij osób z przeciwnych drużyn, aby je zamienić. Usunięcie
-                  lub dodanie osoby wymaga osobnego, prywatnego powodu korekty
-                  obecności.
+                  Dotknij osób z przeciwnych drużyn, aby je zamienić.{" "}
+                  {canCorrectPresence
+                    ? "Usunięcie lub dodanie osoby wymaga osobnego, prywatnego powodu korekty obecności."
+                    : "Lista obecności jest wspólna dla meczów tego spotkania."}
                 </p>
                 <Court
                   showRatings={false}
@@ -404,9 +445,14 @@ function Editor({
                 />
                 {selected && (
                   <div className="room-actions">
-                    <button className="button" onClick={() => remove(selected)}>
-                      Usuń wybraną osobę z obecnych
-                    </button>
+                    {canCorrectPresence && (
+                      <button
+                        className="button"
+                        onClick={() => remove(selected)}
+                      >
+                        Usuń wybraną osobę z obecnych
+                      </button>
+                    )}
                     <button
                       className="button"
                       disabled={
@@ -441,55 +487,58 @@ function Editor({
                     </button>
                   </div>
                 )}
-                {people.isError ? (
-                  <button
-                    className="button"
-                    onClick={() => void people.refetch()}
-                  >
-                    Ponów wczytanie profili
-                  </button>
-                ) : (
-                  <div className="historical-add">
-                    <label className="form-field">
-                      Dodaj faktycznego uczestnika
-                      <select
-                        value={addId}
-                        onChange={(e) => setAddId(e.target.value)}
-                      >
-                        <option value="">Wybierz istniejący profil</option>
-                        {people.data
-                          ?.filter((p) => !chosen.has(p.id))
-                          .map((p) => (
-                            <option key={p.id} value={p.id}>
-                              {p.first_name} {p.last_name}
-                              {p.nickname ? ` — ${p.nickname}` : ""}
-                            </option>
-                          ))}
-                      </select>
-                    </label>
-                    <label className="form-field">
-                      Do drużyny
-                      <select
-                        value={addTo}
-                        onChange={(e) => setAddTo(e.target.value as "A" | "B")}
-                      >
-                        <option value="A">A</option>
-                        <option value="B">B</option>
-                      </select>
-                    </label>
+                {canCorrectPresence &&
+                  (people.isError ? (
                     <button
                       className="button"
-                      disabled={
-                        !addId ||
-                        chosen.size >= 14 ||
-                        (addTo === "A" ? current.a : current.b).length >= 7
-                      }
-                      onClick={add}
+                      onClick={() => void people.refetch()}
                     >
-                      Dodaj do składu
+                      Ponów wczytanie profili
                     </button>
-                  </div>
-                )}
+                  ) : (
+                    <div className="historical-add">
+                      <label className="form-field">
+                        Dodaj faktycznego uczestnika
+                        <select
+                          value={addId}
+                          onChange={(e) => setAddId(e.target.value)}
+                        >
+                          <option value="">Wybierz istniejący profil</option>
+                          {people.data
+                            ?.filter((p) => !chosen.has(p.id))
+                            .map((p) => (
+                              <option key={p.id} value={p.id}>
+                                {p.first_name} {p.last_name}
+                                {p.nickname ? ` — ${p.nickname}` : ""}
+                              </option>
+                            ))}
+                        </select>
+                      </label>
+                      <label className="form-field">
+                        Do drużyny
+                        <select
+                          value={addTo}
+                          onChange={(e) =>
+                            setAddTo(e.target.value as "A" | "B")
+                          }
+                        >
+                          <option value="A">A</option>
+                          <option value="B">B</option>
+                        </select>
+                      </label>
+                      <button
+                        className="button"
+                        disabled={
+                          !addId ||
+                          chosen.size >= 14 ||
+                          (addTo === "A" ? current.a : current.b).length >= 7
+                        }
+                        onClick={add}
+                      >
+                        Dodaj do składu
+                      </button>
+                    </div>
+                  ))}
                 {!validRoster && (
                   <p className="form-error" role="alert">
                     Popraw liczebność: od 2 do 14 obecnych, po 1–7 na stronę,
@@ -631,7 +680,7 @@ function Editor({
                 </ul>
               )}
               <p className="form-note">
-                Przeliczone spotkania od tego meczu:{" "}
+                Przeliczone mecze od tego wyniku:{" "}
                 {preview.recalculated_meetings}. Publikacja wyniku i rankingu
                 nastąpi razem.
               </p>

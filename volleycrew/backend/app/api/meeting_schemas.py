@@ -68,6 +68,7 @@ class MeetingSummary(BaseModel):
 
 
 class MeetingDetail(MeetingSummary):
+    next_match_in_progress: bool = False
     participants: list[PublicPlayer]
     waitlist: list[PublicPlayer]
     awaiting_confirmation: list[PublicPlayer] = []

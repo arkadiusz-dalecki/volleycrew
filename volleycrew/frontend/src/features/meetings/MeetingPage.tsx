@@ -193,8 +193,12 @@ export function MeetingPage() {
                     </div>
                   )}
                   <div className="meeting-meta">
-                    <span className={`meeting-state ${item.status}`}>
-                      {statusLabel[item.status]}
+                    <span
+                      className={`meeting-state ${item.next_match_in_progress ? "teams_confirmed" : item.status}`}
+                    >
+                      {item.next_match_in_progress
+                        ? "Kolejny mecz"
+                        : statusLabel[item.status]}
                     </span>
                     <span>
                       {item.participant_count} / {item.capacity} uczestników
@@ -206,9 +210,11 @@ export function MeetingPage() {
                       nieobecności.
                     </p>
                   ) : item.status === "completed" ? (
-                    <p className="meeting-message">
-                      To spotkanie jest już zakończone.
-                    </p>
+                    !item.next_match_in_progress && (
+                      <p className="meeting-message">
+                        To spotkanie jest już zakończone.
+                      </p>
+                    )
                   ) : (
                     <ParticipationCard key={item.id} meeting={item} />
                   )}
@@ -231,12 +237,13 @@ export function MeetingPage() {
                   item.status !== "cancelled" &&
                   (adminView ? (
                     <RoomPanel key={`room-${item.id}`} meetingId={item.id} />
-                  ) : (
+                  ) : item.status !== "completed" ||
+                    item.next_match_in_progress ? (
                     <ConfirmedCourt
                       key={`court-${item.id}`}
                       meetingId={item.id}
                     />
-                  ))}
+                  ) : null)}
                 {item.persisted &&
                   item.status === "completed" &&
                   !adminView && <ResultCard meetingId={item.id} />}

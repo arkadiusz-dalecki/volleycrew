@@ -69,6 +69,8 @@ class Meeting(Base):
     previous_starts_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     previous_ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     status: Mapped[str] = mapped_column(String(24), default="scheduled", server_default="scheduled")
+    completed_matches: Mapped[int] = mapped_column(Integer, server_default="0")
+    next_match_status: Mapped[str | None] = mapped_column(String(24))
     term_version: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
     version: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
     attendance_revision: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
@@ -88,8 +90,24 @@ class Meeting(Base):
         CheckConstraint(
             "status IN ('scheduled','attendance_checked','teams_confirmed','completed','cancelled')"
         ),
+        CheckConstraint(
+            "completed_matches >= 0 AND (next_match_status IS NULL OR "
+            "(status = 'completed' AND completed_matches > 0 AND "
+            "next_match_status IN ('attendance_checked', 'teams_confirmed')))",
+            name="meetings_valid_match_progress",
+        ),
         Index("ix_meetings_starts_at", "starts_at"),
     )
+
+    @property
+    def room_status(self):
+        return self.next_match_status or self.status
+
+    def set_team_status(self, status):
+        if self.completed_matches:
+            self.next_match_status = status
+        else:
+            self.status = status
 
 
 class Enrollment(Base):

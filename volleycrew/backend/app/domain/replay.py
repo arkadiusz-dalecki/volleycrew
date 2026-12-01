@@ -15,6 +15,11 @@ class Match:
     team_b: tuple[UUID, ...]
     sets_a: int
     sets_b: int
+    match_number: int = 1
+
+    @property
+    def order(self):
+        return self.starts_at, self.meeting_id, self.match_number
 
 
 @dataclass(frozen=True)
@@ -38,7 +43,7 @@ class Calculation:
 
 def replay(matches: list[Match]):
     ratings, counts, entries, calculations = {}, {}, [], []
-    for match in sorted(matches, key=lambda m: (m.starts_at, m.meeting_id)):
+    for match in sorted(matches, key=lambda m: m.order):
         before = {
             identifier: ratings.get(identifier, BASE_RATING)
             for identifier in match.team_a + match.team_b

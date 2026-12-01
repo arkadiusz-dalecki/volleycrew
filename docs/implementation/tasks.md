@@ -256,3 +256,13 @@ Before accepting the implementation, run these scenarios in Chromium and mobile 
 | Correction after payment | Settle a PLN 200 meeting for four present players. Confirm one PLN 50 payment. Correct attendance to five present and inspect the preview and history. | The revised share is PLN 40. Under the proposed adjustment rule, the original PLN 50 payment remains in history, the payer has a PLN 10 credit, and the new attendee owes PLN 40. Refreshing or retrying the correction does not duplicate the adjustment. |
 
 Verify opening Revolut and pasting a BLIK phone number in the bank app on physical iOS and Android devices separately. Report the browsers and commit tested, failures and reruns, and the model-specific cases still awaiting a product decision or device access.
+
+## E6/E8 follow-up - Multiple matches per meeting
+
+Extend the [team and rating rules](domain-api.md#multiple-matches-per-meeting) and [organizer workflow](frontend.md#multiple-matches-per-meeting). Verify two independently saved lineups and results, ordered rating replay after correction of the first match, retries, and one attendance and settlement for the meeting.
+
+Local verification on 2026-11-26: 223 backend tests on isolated PostgreSQL 17 passed, including preserved results and retries through migration 0015, replay of the second match after correcting the first, and a single settlement across matches. All 16 frontend unit tests passed. The room E2E scenario passed on desktop Chromium, mobile Chromium and WebKit, including the two-match workflow and accessibility checks. Lint, OpenAPI contract, typecheck, build and diff checks passed. Home Assistant images and physical phones remain to be verified. The broader E2E run was interrupted after a Vite hot reload invalidated its room scenario. The focused room run was repeated on the final code.
+
+Organizer panel follow-up: attendance has a dedicated section and each match has its own lineup and result card. The next-match button follows the cards. Local verification passed the match workflow and two attendance/settlement scenarios in desktop Chromium, mobile Chromium and WebKit (9 runs). All 16 frontend unit tests, lint, typecheck, OpenAPI contract, build and diff checks passed.
+
+Match navigation follow-up: the segmented bar shows match count, scores, previous/next buttons and the add action. The room scenario passed on desktop Chromium, mobile Chromium and WebKit. The test covers mouse and touch drag, direct selection, boundaries, and score drafts surviving navigation. All 16 frontend unit tests, lint, OpenAPI contract, typecheck, build and diff checks passed.

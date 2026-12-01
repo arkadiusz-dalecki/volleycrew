@@ -119,7 +119,8 @@ async def attendance_view(db, meeting, at):
         cost_grosz=meeting.cost_grosz,
         meeting_id=meeting.id,
         version=meeting.version,
-        status=meeting.status,
+        status=meeting.room_status,
+        completed_matches=meeting.completed_matches,
         attendance_revision=meeting.attendance_revision,
         confirmed_at=meeting.attendance_confirmed_at,
         can_confirm=at >= meeting.starts_at
@@ -151,7 +152,7 @@ async def save_attendance(db, meeting, body):
     meeting.version += 1
 
 
-async def archive_draft(db, meeting):
+async def archive_active_sheet(db, meeting):
     sheet = await active_sheet(db, meeting.id)
     if sheet:
         sheet.state = "archived"
@@ -273,7 +274,7 @@ async def admit(db, meeting, player_id, actor_id, at):
         await db.flush()
         row.root_event_id = history.id
         meeting.attendance_revision += 1
-        await archive_draft(db, meeting)
+        await archive_active_sheet(db, meeting)
         await settlements.post_charges(db, meeting, actor_id, at, "Dopisanie obecności")
     enrollment.event(db, meeting, player_id, actor_id, "admitted_on_site", at)
     meeting.version += 1
@@ -361,7 +362,7 @@ async def correct(db, meeting, body, actor_id, at):
             await db.flush()
             await enrollment.rebalance(db, meeting, actor_id, at)
             meeting.attendance_revision += 1
-            await archive_draft(db, meeting)
+            await archive_active_sheet(db, meeting)
     db.add(
         AttendanceEvent(
             meeting_id=meeting.id,
@@ -399,8 +400,17 @@ async def present_ids(db, meeting):
     )
 
 
+async def start_next_match(db, meeting, actor_id, at):
+    if meeting.room_status != "completed" or not meeting.completed_matches:
+        raise DomainError(409, "result_required", "Najpierw zapisz wynik bieżącego meczu.")
+    await archive_active_sheet(db, meeting)
+    meeting.set_team_status("attendance_checked")
+    meeting.version += 1
+    audit(db, actor_id, "start_next_match", meeting.id, at)
+
+
 async def generate(db, meeting, mode, actor_id, at, random_source=None):
-    if meeting.status != "attendance_checked" or not meeting.attendance_confirmed_at:
+    if meeting.room_status != "attendance_checked" or not meeting.attendance_confirmed_at:
         raise DomainError(
             409,
             "attendance_required",
@@ -421,7 +431,7 @@ async def generate(db, meeting, mode, actor_id, at, random_source=None):
         raise DomainError(
             422, "invalid_team_size", "Do podziału potrzeba od 2 do 14 obecnych osób."
         ) from exc
-    await archive_draft(db, meeting)
+    await archive_active_sheet(db, meeting)
     meeting.team_revision += 1
     sheet = TeamSheet(
         id=uuid4(),
@@ -461,7 +471,7 @@ async def write_members(db, sheet, a, b, ratings=None):
 
 async def edit_teams(db, meeting, body):
     sheet = await active_sheet(db, meeting.id)
-    if meeting.status != "attendance_checked" or not sheet or sheet.state != "draft":
+    if meeting.room_status != "attendance_checked" or not sheet or sheet.state != "draft":
         raise DomainError(
             409, "teams_locked", "Wygeneruj szkic albo otwórz zatwierdzone składy do poprawy."
         )
@@ -485,7 +495,7 @@ async def edit_teams(db, meeting, body):
 
 async def confirm_teams(db, meeting, actor_id, at):
     sheet = await active_sheet(db, meeting.id)
-    if meeting.status != "attendance_checked" or not sheet or sheet.state != "draft":
+    if meeting.room_status != "attendance_checked" or not sheet or sheet.state != "draft":
         raise DomainError(409, "teams_locked", "Brakuje aktualnego szkicu do zatwierdzenia.")
     members = (await db.scalars(select(TeamMember).where(TeamMember.sheet_id == sheet.id))).all()
     ids = await present_ids(db, meeting)
@@ -502,13 +512,13 @@ async def confirm_teams(db, meeting, actor_id, at):
     if sheet.attendance_revision != meeting.attendance_revision:
         raise DomainError(409, "attendance_changed", "Szkic dotyczy poprzedniej wersji obecności.")
     sheet.state, sheet.confirmed_at = "confirmed", at
-    meeting.status = "teams_confirmed"
+    meeting.set_team_status("teams_confirmed")
     meeting.version += 1
     audit(db, actor_id, "confirm_teams", sheet.id, at)
 
 
 async def reopen(db, meeting, actor_id, at, reason):
-    if meeting.status != "teams_confirmed":
+    if meeting.room_status != "teams_confirmed":
         raise DomainError(
             409, "teams_locked", "Można otworzyć wyłącznie składy przed zapisaniem wyniku."
         )
@@ -540,7 +550,7 @@ async def reopen(db, meeting, actor_id, at, reason):
         [m.player_id for m in members if m.side == "A"],
         [m.player_id for m in members if m.side == "B"],
     )
-    meeting.status = "attendance_checked"
+    meeting.set_team_status("attendance_checked")
     meeting.version += 1
     audit(db, actor_id, "reopen_teams", old.id, at, {"reason": reason})
 

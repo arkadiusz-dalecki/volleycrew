@@ -61,12 +61,12 @@ export function RankingPage() {
       </div>
       <section className="card ranking-card">
         <div className="section-title">
-          <h2>{history ? "Rozegrane spotkania" : "Punkty zawodników"}</h2>
+          <h2>{history ? "Rozegrane mecze" : "Punkty zawodników"}</h2>
           <Trophy size={21} />
         </div>
         {current.isPending ? (
           <LoadingCard
-            message={`Wczytujemy ${history ? "spotkania" : "ranking"}…`}
+            message={`Wczytujemy ${history ? "mecze" : "ranking"}…`}
           />
         ) : current.isError ? (
           <>
@@ -82,10 +82,12 @@ export function RankingPage() {
             {results.data.items.length ? (
               <ol className="result-history-list">
                 {results.data.items.map((r) => (
-                  <li key={r.meeting_id}>
+                  <li key={`${r.meeting_id}-${r.match_number}`}>
                     <Link to={`/meetings/${r.meeting_id}`}>
                       <div>
-                        <strong>{dateLabel(r.starts_at)}</strong>
+                        <strong>
+                          {dateLabel(r.starts_at)} · Mecz {r.match_number}
+                        </strong>
                         <small>
                           {r.state === "no_sets"
                             ? "Bez rozegranych setów"
@@ -111,7 +113,7 @@ export function RankingPage() {
                     setResultOffset(Math.max(0, resultOffset - 20))
                   }
                 >
-                  Nowsze spotkania
+                  Nowsze mecze
                 </button>
               )}
               {results.data.next_offset !== null && (
@@ -119,7 +121,7 @@ export function RankingPage() {
                   className="button"
                   onClick={() => setResultOffset(results.data.next_offset!)}
                 >
-                  Starsze spotkania
+                  Starsze mecze
                 </button>
               )}
             </div>
@@ -211,7 +213,7 @@ export function RatingHistoryPage() {
         <p>
           {query.data
             ? `${query.data.player.first_name} ${query.data.player.last_name} · ${points(query.data.points)} pkt`
-            : "Zmiany ELO po spotkaniach."}
+            : "Zmiany ELO po meczach."}
         </p>
       </div>
       <section className="card">
@@ -231,13 +233,14 @@ export function RatingHistoryPage() {
             {query.data.items.length ? (
               <ol className="rating-history-list">
                 {query.data.items.map((r) => (
-                  <li key={r.meeting_id}>
+                  <li key={`${r.meeting_id}-${r.match_number}`}>
                     <div>
                       <Link
                         className="text-link"
                         to={`/meetings/${r.meeting_id}`}
                       >
-                        {dateLabel(r.starts_at)} · {r.sets_a}:{r.sets_b}
+                        {dateLabel(r.starts_at)} · Mecz {r.match_number} ·{" "}
+                        {r.sets_a}:{r.sets_b}
                       </Link>
                       <p>
                         Drużyna {r.side} · wersja wyniku {r.revision}

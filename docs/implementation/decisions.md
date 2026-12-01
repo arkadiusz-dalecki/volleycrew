@@ -140,3 +140,11 @@ Implementation defaults for the first version use the organizer as recipient, pr
 ## Modern Web Guidance Patch Pack - 2026-11-15
 
 After the review, the user ordered all six fixes in one package: limiting dialog background scrolling, accessible password confirmation errors on all forms, stable content loading area, relative typography and text preference support, loading views on demand, and a show password button. We keep option A and the access policy. Native OS scaling is an improvement for supporting browsers; Safari/Firefox retain normal zoom. Scroll restriction does not use an overflow/position lock at the document root; Safari support limitations are explicitly documented. The order does not include publication or deployment. Addendum 2026-11-16: user ordered a version upgrade; manifest 0.3.5 → 0.3.6 and changelog entry cover the entire package.
+
+## Multiple matches per meeting - 2026-11-26
+
+The organizer requested repeated lineup selection and result entry within one meeting. Each match has an independent score, lineup and correction history. Matches share confirmed attendance and the meeting's settlement. Replay uses match number within a meeting. The existing single-match attendance correction remains available while only the first match exists. After the next match is started, score and team corrections preserve the shared roster.
+
+The organizer requested a dedicated attendance section and one card per match, with lineup selection and score entry in the same card. Saved cards remain individually accessible during the next match.
+
+2026-11-29: The organizer requested a segmented match bar above the card with direct selection, previous/next, horizontal swipes and a button to add the next match.

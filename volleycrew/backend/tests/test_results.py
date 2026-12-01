@@ -10,7 +10,7 @@ from tests.test_auth import PREFIX, mutate
 from tests.test_auth import system as system
 from tests.test_enrollment import as_player, setup_group
 from tests.test_meetings import calendar_system as calendar_system
-from tests.test_room import change, confirm, draft, start
+from tests.test_room import change, confirm, draft, read, start
 from tests.test_schedule_changes import fresh
 
 
@@ -471,3 +471,144 @@ def test_global_rating_lock_without_http_identity_lock(calendar_system):
             await database.engine.dispose()
 
     asyncio.run(race())
+
+
+def test_multiple_matches_share_attendance_and_replay_independently(calendar_system):
+    from tests.test_settlements import current
+
+    device, _, admin, _, member, _, meeting, ids = prepare(calendar_system)
+    payer = as_player(device, ids[0])
+    assert (
+        change(
+            admin, meeting, "cost", {"cost_grosz": 20000, "reason": "Koszt sali"}, method="PUT"
+        ).status_code
+        == 200
+    )
+    original_settlement = current(payer)
+    assert original_settlement["due"] == 5000
+    admin_path = f"/admin/meetings/{meeting['id']}"
+    public_path = PREFIX + f"/meetings/{meeting['id']}"
+    first_key, next_key = uuid4(), uuid4()
+    first, first_body = save(admin, meeting, 5, 0, key=first_key)
+    original_attendance = read(admin, meeting)
+    assert first["match_number"] == 1 and original_attendance["completed_matches"] == 1
+    assert change(member, meeting, "matches/next").status_code == 403
+
+    version = first["meeting_version"]
+    assert change(admin, meeting, "matches/next", key=next_key, version=version).status_code == 200
+    assert change(admin, meeting, "matches/next", key=next_key, version=version).status_code == 200
+    assert change(admin, meeting, "matches/next", version=version).status_code == 409
+    assert change(admin, meeting, "matches/next").status_code == 409
+    detail = member.get(public_path).json()
+    assert detail["status"] == "completed" and detail["next_match_in_progress"]
+    assert member.get(PREFIX + "/meetings/next").json()["id"] == meeting["id"]
+    assert member.get(f"{public_path}/teams").json() is None
+    assert member.get(f"{public_path}/results").json()[0]["teams"] == first["teams"]
+    assert read(admin, meeting)["status"] == "attendance_checked"
+
+    assert change(admin, meeting, "teams/generate", {"mode": "random"}).status_code == 200
+    first_a = [p["id"] for p in first["teams"]["team_a"]]
+    first_b = [p["id"] for p in first["teams"]["team_b"]]
+    second_a = [first_a[0], first_b[0]]
+    second_b = [first_a[1], first_b[1]]
+    assert (
+        change(admin, meeting, "teams", {"team_a": second_a, "team_b": second_b}, "PUT").status_code
+        == 200
+    )
+    assert change(admin, meeting, "teams/confirm").status_code == 200
+    second, _ = save(admin, meeting, 2, 1)
+    assert second["match_number"] == 2
+    assert [p["id"] for p in second["teams"]["team_a"]] == second_a
+    assert {Decimal(p["before"]) for p in second["players"]} == {Decimal(1016), Decimal(984)}
+    assert not member.get(public_path).json()["next_match_in_progress"]
+
+    retried = mutate(
+        admin, f"{admin_path}/result", first_body, **{"Idempotency-Key": str(first_key)}
+    )
+    assert retried.status_code == 200 and retried.json()["match_number"] == 1
+    assert retried.json()["rating_version"] == second["rating_version"]
+
+    # A correction of the first match must replace exactly that result and replay the second.
+    correction = {
+        "expected_version": second["meeting_version"],
+        "sets_a": 0,
+        "sets_b": 0,
+        "team_a": first_a,
+        "team_b": first_b,
+        "reason": "Korekta pierwszego meczu",
+    }
+    preview_path = f"{admin_path}/result-correction-preview?match_number=1"
+    roster_change = mutate(
+        admin,
+        preview_path,
+        {
+            **correction,
+            "team_b": first_b[:1],
+            "presence_changes": [
+                {"player_id": first_b[1], "value": "excused", "reason": "Zmiana obecności"}
+            ],
+        },
+    )
+    assert roster_change.status_code == 422
+    assert roster_change.json()["code"] == "shared_attendance_locked"
+    preview_response = mutate(admin, preview_path, correction)
+    assert preview_response.status_code == 200, preview_response.text
+    preview_view = preview_response.json()
+    assert preview_view["recalculated_meetings"] == 2
+    assert preview_view["settlement_deltas"] == []
+    correction["expected_rating_version"] = preview_view["rating_version"]
+    corrected = mutate(
+        admin,
+        f"{admin_path}/result/corrections?match_number=1",
+        correction,
+        **{"Idempotency-Key": str(uuid4())},
+    )
+    assert corrected.status_code == 200, corrected.text
+    assert corrected.json()["revision"] == 2
+
+    saved = member.get(f"{public_path}/results").json()
+    assert [(r["match_number"], r["state"], r["revision"]) for r in saved] == [
+        (1, "no_sets", 2),
+        (2, "played", 1),
+    ]
+    assert saved[0]["teams"] == first["teams"]
+    assert "reasons" not in saved[0] and "squads" not in saved[0]
+    assert saved[1]["teams"] == second["teams"]
+    assert all(Decimal(p["before"]) == 1000 for p in saved[1]["players"])
+    assert [r["match_number"] for r in member.get(PREFIX + "/results").json()["items"]] == [2, 1]
+    history = member.get(PREFIX + f"/players/{ids[0]}/rating-history").json()["items"]
+    assert [r["match_number"] for r in history] == [2]
+    assert [
+        p["player"]["id"] for p in member.get(f"{public_path}/teams").json()["team_a"]
+    ] == second_a
+    attendance = read(admin, meeting)
+    assert attendance["completed_matches"] == 2
+    assert attendance["attendance_revision"] == original_attendance["attendance_revision"]
+    assert attendance["players"] == original_attendance["players"]
+    assert current(payer) == original_settlement
+
+
+def test_upgrade_preserves_existing_result_and_retry(calendar_system):
+    from alembic import command
+
+    from app.core.database import migration_config
+
+    _, _, admin, _, member, _, meeting, ids = prepare(calendar_system)
+    key = uuid4()
+    first, body = save(admin, meeting, key=key)
+    rank_before = member.get(PREFIX + "/ranking").json()
+    player_path = PREFIX + f"/players/{ids[0]}/rating-history"
+    history_before = member.get(player_path).json()
+
+    config = migration_config()
+    command.downgrade(config, "0014_settlements")
+    command.upgrade(config, "head")
+
+    path = f"/admin/meetings/{meeting['id']}/result"
+    retried = mutate(admin, path, body, **{"Idempotency-Key": str(key)})
+    assert retried.status_code == 200, retried.text
+    assert retried.json() == first
+    assert member.get(PREFIX + "/ranking").json() == rank_before
+    assert member.get(player_path).json() == history_before
+    assert read(admin, meeting)["completed_matches"] == 1
+    assert change(admin, meeting, "matches/next").status_code == 200

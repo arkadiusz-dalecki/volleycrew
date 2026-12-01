@@ -90,7 +90,7 @@ Individual exceptions remain unchanged with the new permanent rule, as decided b
 
 ## Presence, court and private history in E6
 
-In the details of a permanent, uncancelled meeting, the organizer has panel „01 Obecność → 02 Drużyny → 03 Wynik”. The result is the next step E8; there is no apparent form or score record in E6.
+In the details of a permanent, uncancelled meeting, the organizer panel has a separate attendance section and a match section. Attendance is shared across the meeting.
 
 Attendance: large „Obecny/a” and „Nieobecny/a” buttons, ability to mark everyone as present, separate draft save and separate confirmation of commit effects. The undetermined state blocks the commit. You can save your draft before starting the game; approval is available from the start of the meeting. Changing confirmed attendance requires a correction with a mandatory reason. Late arrivals are classified as present. Justification preserves the source entry. The drop-down section supports physically present reservation recipients, forwarding the reservation with confirmation and adding an existing active profile when there is a free place.
 
@@ -112,7 +112,7 @@ Printout: A4, scale 100%; PDF viewer provides printing. The source of the curren
 
 ## Results and ranking - E8
 
-Step „03 Wynik” in the organizer panel is available after confirming lineups. The two large numeric fields show the A/B sets. „Pokaż podgląd punktów” retrieves the calculation from the server; separate „Zapisz wynik i ranking” publishes them together. Changing the fields invalidates the preview. For 0:0 there is an explicit message about closure without sets and without ELO entries for this match. The old version of the match/ranking requires a new view; the error does not delete the fields, and the loss of the response allows you to repeat the same operation with the same key.
+The result form in each match card is available after confirming that match’s lineups. The two large numeric fields show the A/B sets. „Pokaż podgląd punktów” retrieves the calculation from the server; separate „Zapisz wynik i ranking” publishes them together. Changing the fields invalidates the preview. For 0:0 there is an explicit message about closure without sets and without ELO entries for this match. The old version of the match/ranking requires a new view; the error does not delete the fields, and the loss of the response allows you to repeat the same operation with the same key.
 
 After saving, the organizer sees the result, deltas per person, pre-match averages, author/time versions and private history of reasons/lineups. „Skoryguj wynik lub składy” opens a form with a mandatory reason. The lineup is edited by touch on the same court; each change to the set of present requires a separate classification and a private reason. The UI does not add an eighth player to either side and blocks the approval of the incorrect number. During historical editing, it does not show apparent averages for a lineup that has not yet been calculated. After the preview, all corrections are approved separately.
 
@@ -231,3 +231,7 @@ The private shell and individual views load on demand. Download error has messag
 The private overdue reminder displays the amount due in a red card with a link to „Rozliczenia”. On desktop it is above the next-meeting card in the sidebar. On mobile it appears above the page content.
 
 The profile shows „Dane do wpłat” only in the administrator view. „Rozliczenia” shows the recipient and total for the selected charges. „Otwórz Revolut” opens the recipient's saved Revolut.me link. „Kopiuj numer BLIK” copies the recipient's phone number for use in the payer's bank app. Show each action when the recipient has set up that method. The payer reports the completed transfer separately with „Zgłoś wpłatę”.
+
+## Multiple matches per meeting
+
+The organizer panel has two sections: „Obecność”, which contains the meeting roster, signature list and cost correction, and „Mecze”, which contains a card for each match. The current card keeps the lineup controls and score together. A segmented bar above the active card shows the match count, scores and current selection. Select a segment, use the previous/next buttons, or swipe the card horizontally. After saving a result, „Dodaj mecz” appears in the bar and opens the new match. Switching cards preserves unsaved client-side edits. The public meeting page shows each saved match, and ranking history identifies the match within its meeting.

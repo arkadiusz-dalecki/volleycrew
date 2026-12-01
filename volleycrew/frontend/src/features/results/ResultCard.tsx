@@ -1,9 +1,9 @@
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { api, unwrap } from "../../lib/api/client";
 import type { components } from "../../lib/api/schema";
 import { dateLabel, hour } from "../meetings/dates";
+import { Court } from "../room/Court";
 import { delta, points } from "./format";
+import { useMeetingResults } from "./useMeetingResults";
 export type Result = components["schemas"]["ResultView"];
 export function ResultSummary({ result }: { result: Result }) {
   return (
@@ -20,8 +20,8 @@ export function ResultSummary({ result }: { result: Result }) {
       </div>
       {result.state === "no_sets" ? (
         <p className="form-note">
-          Bez rozegranych setów. Obecność zachowana, bez punktów ELO za to
-          spotkanie.
+          Bez rozegranych setów. Obecność zachowana, bez punktów ELO za ten
+          mecz.
         </p>
       ) : (
         <>
@@ -59,18 +59,33 @@ export function ResultSummary({ result }: { result: Result }) {
     </div>
   );
 }
+export function ResultTeams({ result }: { result: Result }) {
+  return (
+    <details className="result-revisions">
+      <summary>Składy meczu {result.match_number}</summary>
+      <Court
+        showRatings={false}
+        teams={{
+          team_a: result.teams.team_a.map((player, position) => ({
+            player,
+            position,
+            rating: 0,
+          })),
+          team_b: result.teams.team_b.map((player, position) => ({
+            player,
+            position,
+            rating: 0,
+          })),
+          average_a: 0,
+          average_b: 0,
+        }}
+      />
+    </details>
+  );
+}
+
 export function ResultCard({ meetingId }: { meetingId: string }) {
-  const query = useQuery({
-    queryKey: ["result", meetingId],
-    queryFn: async ({ signal }) =>
-      unwrap(
-        await api.GET("/api/v1/meetings/{meeting_id}/result", {
-          params: { path: { meeting_id: meetingId } },
-          signal,
-        }),
-      ),
-    refetchInterval: 30_000,
-  });
+  const query = useMeetingResults(meetingId);
   if (query.isPending)
     return (
       <section className="card" role="status">
@@ -86,10 +101,16 @@ export function ResultCard({ meetingId }: { meetingId: string }) {
         </button>
       </section>
     );
-  return query.data ? (
+  return query.data.length ? (
     <section className="card">
-      <h2>Wynik spotkania</h2>
-      <ResultSummary result={query.data} />
+      <h2>{query.data.length > 1 ? "Wyniki spotkania" : "Wynik spotkania"}</h2>
+      {query.data.map((result) => (
+        <article className="meeting-match-result" key={result.match_number}>
+          <h3>Mecz {result.match_number}</h3>
+          <ResultSummary result={result} />
+          <ResultTeams result={result} />
+        </article>
+      ))}
       <Link className="text-link" to="/ranking">
         Zobacz ranking i historię punktów
       </Link>
