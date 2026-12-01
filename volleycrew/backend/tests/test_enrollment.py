@@ -11,7 +11,7 @@ from app.core.database import Database
 from app.models.auth import Player
 from app.models.enrollment import EnrollmentEvent
 from app.models.meetings import Enrollment, Meeting
-from app.services import enrollment
+from app.services import enrollment, room
 from app.services.meetings import resolve
 from tests.test_auth import PREFIX, group, login, mutate
 from tests.test_auth import system as system
@@ -483,7 +483,7 @@ def test_pending_offer_and_new_signup_race_in_separate_transactions(calendar_sys
     assert declaration(member, meeting).status_code == 200
     assert declaration(as_player(device, ids[0]), meeting, "not-going").status_code == 200
     offer = propose(admin, meeting, player["id"])
-    clock.at = datetime.fromisoformat(meeting["starts_at"]) - timedelta(hours=2)
+    clock.at = datetime.fromisoformat(meeting["starts_at"])
 
     async def race():
         database = Database(os.environ["VOLLEYCREW_TEST_DATABASE_URL"])
@@ -513,8 +513,9 @@ def test_pending_offer_and_new_signup_race_in_separate_transactions(calendar_sys
     assert own(admin, meeting)["allocation"] == "waitlist"
 
 
-def test_waiting_for_database_lock_cannot_bypass_start_time(calendar_system):
-    _, clock, _, _, member, player, meeting, _ = setup_group(calendar_system, 0)
+def test_waiting_signup_cannot_bypass_attendance_confirmation(calendar_system):
+    _, clock, _, actor, _, player, meeting, _ = setup_group(calendar_system, 0)
+    clock.at = datetime.fromisoformat(meeting["starts_at"])
 
     async def delayed_request():
         from app.api.errors import DomainError
@@ -522,18 +523,20 @@ def test_waiting_for_database_lock_cannot_bypass_start_time(calendar_system):
         database = Database(os.environ["VOLLEYCREW_TEST_DATABASE_URL"])
         try:
             async with database.sessions() as holder:
-                await enrollment.lock_meeting(holder, UUID(meeting["id"]))
+                locked = await enrollment.lock_meeting(holder, UUID(meeting["id"]))
+                attempting_signup = asyncio.Event()
 
                 async def waiting():
                     async with database.sessions() as db:
                         person = await db.get(Player, UUID(player["id"]))
+                        attempting_signup.set()
                         await enrollment.declare(
                             db, UUID(meeting["id"]), person, "going", 1, clock, uuid4()
                         )
 
                 task = asyncio.create_task(waiting())
-                await asyncio.sleep(0.05)
-                clock.at = datetime.fromisoformat(meeting["starts_at"])
+                await attempting_signup.wait()
+                await room.confirm_attendance(holder, locked, UUID(actor["id"]), clock.at)
                 await holder.commit()
                 with pytest.raises(DomainError) as failure:
                     await task

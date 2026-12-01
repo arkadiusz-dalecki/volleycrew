@@ -66,14 +66,18 @@ async def lock_meeting(db: AsyncSession, meeting_id: UUID) -> Meeting:
     return row
 
 
-def check_open(meeting: Meeting, term_version: int, at: datetime):
+def is_open(meeting: Meeting) -> bool:
+    return meeting.status == "scheduled" and meeting.attendance_confirmed_at is None
+
+
+def check_open(meeting: Meeting, term_version: int):
     if term_version != meeting.term_version:
         raise DomainError(
             409,
             "term_changed",
             "Termin spotkania się zmienił. Odśwież widok i potwierdź aktualny termin.",
         )
-    if meeting.status != "scheduled" or at >= meeting.starts_at:
+    if not is_open(meeting):
         raise DomainError(409, "enrollment_closed", "Zapisy na ten termin nie są dostępne.")
 
 
@@ -229,7 +233,7 @@ async def declare(
                 "Ten identyfikator żądania został już użyty do innej operacji.",
             )
         return meeting
-    check_open(meeting, term_version, at)
+    check_open(meeting, term_version)
     entry = await db.scalar(
         select(Enrollment).where(
             Enrollment.meeting_id == meeting.id, Enrollment.player_id == player.id
@@ -319,7 +323,7 @@ async def declare(
 async def propose(db, meeting_id, player_id, term_version, actor, at):
     meeting = await lock_meeting(db, meeting_id)
     at = current_time(at)
-    check_open(meeting, term_version, at)
+    check_open(meeting, term_version)
     offer = await active_offer(db, meeting.id, player_id)
     if not offer or offer.term_version != term_version:
         raise DomainError(409, "no_reservation", "Ta osoba nie ma aktualnej rezerwacji miejsca.")
@@ -342,7 +346,7 @@ async def respond(db, offer_id, actor, term_version, at, action):
     )
     if action != "close" and offer.player_id != actor.id:
         raise DomainError(403, "forbidden", "Ta propozycja jest przeznaczona dla innej osoby.")
-    check_open(meeting, term_version, at)
+    check_open(meeting, term_version)
     if offer.term_version != meeting.term_version:
         raise DomainError(409, "stale_offer", "Propozycja dotyczy nieaktualnego terminu.")
     entry = await db.scalar(
@@ -404,8 +408,9 @@ async def update_player_allocations(db, player, actor_id, at, blocking, priority
             .where(
                 Enrollment.player_id == player.id,
                 Enrollment.declaration == "going",
-                Meeting.starts_at > at,
-                Meeting.status.notin_(["cancelled", "completed"]),
+                Meeting.ends_at > at,
+                Meeting.status == "scheduled",
+                Meeting.attendance_confirmed_at.is_(None),
             )
             .order_by(Meeting.id)
         )
@@ -413,7 +418,7 @@ async def update_player_allocations(db, player, actor_id, at, blocking, priority
     for candidate in affected:
         meeting = await lock_meeting(db, candidate.id)
         at = current_time(time_source)
-        if meeting.starts_at <= at or meeting.status in {"cancelled", "completed"}:
+        if meeting.ends_at <= at or not is_open(meeting):
             continue
         entry = await db.scalar(
             select(Enrollment).where(

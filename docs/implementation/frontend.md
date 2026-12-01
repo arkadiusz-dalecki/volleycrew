@@ -232,6 +232,10 @@ The private overdue reminder displays the amount due in a red card with a link t
 
 The profile shows „Dane do wpłat” only in the administrator view. „Rozliczenia” shows the recipient and total for the selected charges. „Otwórz Revolut” opens the recipient's saved Revolut.me link. „Kopiuj numer BLIK” copies the recipient's phone number for use in the payer's bank app. Show each action when the recipient has set up that method. The payer reports the completed transfer separately with „Zgłoś wpłatę”.
 
+The meeting header shows the meeting cost on its own line below the venue when the cost is positive.
+
+Players can declare participation after the scheduled start while attendance is still unconfirmed. Saving an attendance draft leaves the participation controls available. Confirmation closes them.
+
 ## Multiple matches per meeting
 
 The organizer panel has two sections: „Obecność”, which contains the meeting roster, signature list and cost correction, and „Mecze”, which contains a card for each match. The current card keeps the lineup controls and score together. A segmented bar above the active card shows the match count, scores and current selection. Select a segment, use the previous/next buttons, or swipe the card horizontally. After saving a result, „Dodaj mecz” appears in the bar and opens the new match. Switching cards preserves unsaved client-side edits. The public meeting page shows each saved match, and ranking history identifies the match within its meeting.

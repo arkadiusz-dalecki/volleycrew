@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.9
+
+- Record multiple matches per meeting with separate lineups, scores and ranking updates. The matches share one attendance list and one settlement.
+- Show the meeting cost on its own line below the venue in the meeting header.
+- Keep signups and seat offers open until the organizer confirms attendance.
+- Migration `0015_multiple_matches` runs at startup and preserves existing results as match 1. Back up the app and database before updating. To roll back, restore the backup alongside its matching app version.
+
 ## 0.3.8
 
 - Set a default cost per meeting in a recurring series and edit the date, venue or cost of an individual occurrence. Confirmed attendance splits the cost among attendees to the grosz. Free meetings create no charges.
