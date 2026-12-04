@@ -442,6 +442,9 @@
   .participation-dock .is-collapsed .participation-title {
     margin-bottom: 0;
   }
+  .participation-dock .is-collapsed .participation-title p {
+    display: none;
+  }
   .participation-dock .is-collapsed {
     padding-block: 8px;
   }
