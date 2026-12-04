@@ -4,6 +4,7 @@ import { api, message, unwrap } from "../../lib/api/client";
 import { localDate, dateLabel, hour } from "../meetings/dates";
 import { CostField } from "../settlements/CostField";
 import { money, toGrosz } from "../settlements/money";
+import { CapacityField, DEFAULT_CAPACITY } from "./CapacityField";
 import { refreshSchedule } from "./refresh";
 
 export function CreateMeeting({ date }: { date: string }) {
@@ -16,6 +17,7 @@ export function CreateMeeting({ date }: { date: string }) {
   const [time, setTime] = useState("18:00");
   const [duration, setDuration] = useState(120);
   const [cost, setCost] = useState("0.00");
+  const [capacity, setCapacity] = useState(DEFAULT_CAPACITY);
   const [venue, setVenue] = useState("I LO w Gdańsku");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
@@ -39,6 +41,7 @@ export function CreateMeeting({ date }: { date: string }) {
             duration_minutes: duration,
             venue,
             cost_grosz: toGrosz(cost),
+            capacity,
           },
         }),
       );
@@ -115,12 +118,15 @@ export function CreateMeeting({ date }: { date: string }) {
               />
             </label>
           </div>
-          <CostField value={cost} onChange={setCost} />
+          <div className="form-row">
+            <CostField value={cost} onChange={setCost} />
+            <CapacityField value={capacity} onChange={setCapacity} />
+          </div>
           {confirm && (
             <p role="status">
               Nowe spotkanie: {day.split("-").reverse().join(".")}, {time} ·{" "}
-              {duration} min · {venue} · {money(toGrosz(cost))}. Pozostałe
-              terminy bez zmian.
+              {duration} min · {venue} · {money(toGrosz(cost))} · do {capacity}{" "}
+              osób. Pozostałe terminy bez zmian.
             </p>
           )}
           <div className="row-actions">

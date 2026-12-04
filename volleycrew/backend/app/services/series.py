@@ -250,8 +250,10 @@ async def apply(db, rule_id, body, actor_id, clock, remove=False):
     new = None
     if not remove:
         chosen_cost = body.cost_grosz if "cost_grosz" in body.model_fields_set else old.cost_grosz
+        chosen_capacity = body.capacity if "capacity" in body.model_fields_set else old.capacity
         proposed = changes.proposed_occurrence(
-            body.model_copy(update={"cost_grosz": chosen_cost}), uuid4()
+            body.model_copy(update={"cost_grosz": chosen_cost, "capacity": chosen_capacity}),
+            uuid4(),
         )
         new = ScheduleVersion(
             **{key: getattr(proposed, key) for key in proposed.__dataclass_fields__}, created_at=at
@@ -267,6 +269,8 @@ async def apply(db, rule_id, body, actor_id, clock, remove=False):
         if not row.deleted_at and not row.cost_overridden and row.cost_grosz != new.cost_grosz:
             row.cost_grosz = new.cost_grosz
             row.version += 1
+        if not row.capacity_overridden:
+            await changes.set_capacity(db, row, new.capacity, actor_id, at)
         if (
             not row.deleted_at
             and not row.is_exception

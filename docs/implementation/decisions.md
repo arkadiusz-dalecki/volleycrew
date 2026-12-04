@@ -152,3 +152,7 @@ The organizer requested repeated lineup selection and result entry within one me
 The organizer requested a dedicated attendance section and one card per match, with lineup selection and score entry in the same card. Saved cards remain individually accessible during the next match.
 
 2026-11-29: The organizer requested a segmented match bar above the card with direct selection, previous/next, horizontal swipes and a button to add the next match.
+
+## Configurable meeting capacity - 2026-12-04
+
+The user asked for a maximum number of participants in the meeting edit form, the single-meeting form and the series form, with a default of 14. The user chose a range of 2 to 14, so the team split (at most 7 per side), results and ELO stay unchanged. Lowering the limit below the number of people who already hold a seat or a reserved seat is refused with a message; it never moves anyone to the waitlist. Raising the limit offers the new seats to the waitlist in the usual order, as after a withdrawal. A series limit applies to its future meetings unless a meeting has its own limit set in the meeting edit form.

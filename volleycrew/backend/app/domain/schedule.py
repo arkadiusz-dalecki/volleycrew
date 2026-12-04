@@ -19,6 +19,7 @@ class Rule:
     timezone: str
     venue: str
     cost_grosz: int = 0
+    capacity: int = 14
 
 
 @dataclass(frozen=True)
@@ -31,6 +32,7 @@ class Occurrence:
     timezone: str
     venue: str
     cost_grosz: int = 0
+    capacity: int = 14
 
 
 def first_date_on_or_after(day: date, weekday: int) -> date:
@@ -65,6 +67,7 @@ def occurrence(rule: Rule, day: date) -> Occurrence:
         rule.timezone,
         rule.venue,
         rule.cost_grosz,
+        rule.capacity,
     )
 
 

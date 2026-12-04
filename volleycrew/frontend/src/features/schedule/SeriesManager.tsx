@@ -125,7 +125,7 @@ export function SeriesManager() {
                         .slice(0, 10)
                     : "bez końca"}{" "}
                   · {rule.duration_minutes} min · {rule.venue} ·{" "}
-                  {money(rule.cost_grosz)}
+                  {money(rule.cost_grosz)} · do {rule.capacity} osób
                 </p>
               </div>
               <div className="row-actions">

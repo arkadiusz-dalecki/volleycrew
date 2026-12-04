@@ -16,6 +16,7 @@ class ScheduleInput(Input):
     duration_minutes: int = Field(ge=1, le=1440)
     venue: str = Field(min_length=1, max_length=160)
     cost_grosz: int = Field(default=0, ge=0, le=100_000_000, strict=True)
+    capacity: int = Field(default=14, ge=2, le=14, strict=True)
 
     @field_validator("local_time")
     @classmethod
@@ -67,6 +68,7 @@ class RescheduleInput(Input):
     duration_minutes: int = Field(ge=1, le=1440)
     venue: str | None = Field(default=None, min_length=1, max_length=160)
     cost_grosz: int | None = Field(default=None, ge=0, le=100_000_000, strict=True)
+    capacity: int | None = Field(default=None, ge=2, le=14, strict=True)
 
     @field_validator("venue")
     @classmethod
@@ -79,6 +81,7 @@ class RescheduleInput(Input):
 class CreateMeetingInput(RescheduleInput):
     venue: str = Field(min_length=1, max_length=160)
     cost_grosz: int = Field(default=0, ge=0, le=100_000_000, strict=True)
+    capacity: int = Field(default=14, ge=2, le=14, strict=True)
     _venue = field_validator("venue")(ScheduleInput.venue_text.__func__)
 
 

@@ -1458,6 +1458,11 @@ export interface components {
         /** ApplySchedule */
         ApplySchedule: {
             /**
+             * Capacity
+             * @default 14
+             */
+            capacity: number;
+            /**
              * Cost Grosz
              * @default 0
              */
@@ -1711,6 +1716,11 @@ export interface components {
         };
         /** CreateMeetingInput */
         CreateMeetingInput: {
+            /**
+             * Capacity
+             * @default 14
+             */
+            capacity: number;
             /**
              * Cost Grosz
              * @default 0
@@ -1976,6 +1986,11 @@ export interface components {
             awaiting_confirmation: components["schemas"]["PublicPlayer"][];
             /** Capacity */
             capacity: number;
+            /**
+             * Capacity Overridden
+             * @default false
+             */
+            capacity_overridden: boolean;
             /** Cost Grosz */
             cost_grosz: number;
             /**
@@ -2066,6 +2081,11 @@ export interface components {
         MeetingSummary: {
             /** Capacity */
             capacity: number;
+            /**
+             * Capacity Overridden
+             * @default false
+             */
+            capacity_overridden: boolean;
             /** Cost Grosz */
             cost_grosz: number;
             /**
@@ -2635,6 +2655,8 @@ export interface components {
         };
         /** RescheduleInput */
         RescheduleInput: {
+            /** Capacity */
+            capacity?: number | null;
             /** Cost Grosz */
             cost_grosz?: number | null;
             /** Duration Minutes */
@@ -2827,6 +2849,11 @@ export interface components {
         /** ScheduleInput */
         ScheduleInput: {
             /**
+             * Capacity
+             * @default 14
+             */
+            capacity: number;
+            /**
              * Cost Grosz
              * @default 0
              */
@@ -2876,6 +2903,11 @@ export interface components {
         };
         /** ScheduleView */
         ScheduleView: {
+            /**
+             * Capacity
+             * @default 14
+             */
+            capacity: number;
             /** Cost Grosz */
             cost_grosz: number;
             /** Duration Minutes */

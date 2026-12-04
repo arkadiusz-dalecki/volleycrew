@@ -34,6 +34,7 @@ def summary(row, persisted: bool) -> MeetingSummary:
             "timezone",
             "venue",
             "cost_grosz",
+            "capacity",
         )
     }
     return MeetingSummary(
@@ -46,15 +47,15 @@ def summary(row, persisted: bool) -> MeetingSummary:
                     "status",
                     "term_version",
                     "version",
-                    "capacity",
                     "previous_starts_at",
                     "previous_ends_at",
                     "is_exception",
                     "cost_overridden",
+                    "capacity_overridden",
                 )
             }
             if persisted
-            else {"status": "scheduled", "term_version": 1, "version": 1, "capacity": 14}
+            else {"status": "scheduled", "term_version": 1, "version": 1}
         ),
     )
 
@@ -261,7 +262,6 @@ async def resolve(db: AsyncSession, version_id: UUID, day: date, at: datetime) -
             status="scheduled",
             term_version=1,
             version=1,
-            capacity=14,
             created_at=at,
         )
         # The same occurrence conflicts on its deterministic ID, source pair,

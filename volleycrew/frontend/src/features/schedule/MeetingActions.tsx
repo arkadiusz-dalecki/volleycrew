@@ -8,6 +8,7 @@ import type { components } from "../../lib/api/schema";
 import { dateLabel, hour, localDate } from "../meetings/dates";
 import { CostField } from "../settlements/CostField";
 import { money, toGrosz, amountText } from "../settlements/money";
+import { CapacityField } from "./CapacityField";
 import { refreshSchedule } from "./refresh";
 
 type Meeting = components["schemas"]["MeetingDetail"];
@@ -45,6 +46,7 @@ export function MeetingActions({
   const [venue, setVenue] = useState(meeting.venue);
   const [cost, setCost] = useState("");
   const [costEdited, setCostEdited] = useState(false);
+  const [capacity, setCapacity] = useState(meeting.capacity);
   const termChanged =
     day !== localDate(meeting.starts_at) ||
     time !== hour(meeting.starts_at) ||
@@ -92,6 +94,7 @@ export function MeetingActions({
       setVenue(current.venue);
       setCost(amountText(current.cost_grosz));
       setCostEdited(false);
+      setCapacity(current.capacity);
       setMode(nextMode);
       setReviewed(nextMode !== "edit" ? current.version : null);
     } catch (e) {
@@ -144,6 +147,7 @@ export function MeetingActions({
                 ...(costEdited
                   ? { cost_grosz: cost ? toGrosz(cost) : null }
                   : {}),
+                ...(capacity !== meeting.capacity ? { capacity } : {}),
               },
             }),
           );
@@ -153,7 +157,9 @@ export function MeetingActions({
         ? "Spotkanie odwołane. Poinformuj grupę na Messengerze."
         : termChanged
           ? "Termin zmieniony. Poinformuj grupę na Messengerze o nowym terminie i potwierdzeniach."
-          : "Koszt spotkania został zaktualizowany.";
+          : capacity !== meeting.capacity && !costEdited
+            ? "Limit osób został zaktualizowany."
+            : "Koszt spotkania został zaktualizowany.";
       setPrepared(null);
       setNotice(compact ? "" : resultNotice);
       onChanged?.(updated, resultNotice);
@@ -310,6 +316,14 @@ export function MeetingActions({
               setReviewed(null);
             }}
           />
+          <CapacityField
+            value={capacity}
+            disabled={busy}
+            onChange={(value) => {
+              setCapacity(value);
+              setReviewed(null);
+            }}
+          />
           <button
             className="button"
             disabled={busy}
@@ -357,7 +371,8 @@ export function MeetingActions({
           {mode === "edit" && (
             <p>
               {day.split("-").reverse().join(".")}, {time} · {duration} min ·{" "}
-              {venue} · {cost ? money(toGrosz(cost)) : "koszt z serii"}.
+              {venue} · {cost ? money(toGrosz(cost)) : "koszt z serii"} · do{" "}
+              {capacity} osób.
             </p>
           )}
           <p>

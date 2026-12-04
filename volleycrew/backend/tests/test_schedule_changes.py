@@ -1,6 +1,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import func, select
 
@@ -483,3 +484,70 @@ def test_series_cannot_overlap_preserved_overnight_slot_at_end_boundary(calendar
     }
     response = mutate(admin, "/admin/schedule/preview", body)
     assert response.status_code == 409, response.text
+
+
+def set_limit(admin, meeting, capacity):
+    current = fresh(admin, meeting)
+    local = datetime.fromisoformat(current["starts_at"]).astimezone(ZoneInfo("Europe/Warsaw"))
+    return mutate(
+        admin,
+        f"/admin/meetings/{meeting['id']}/reschedule",
+        {
+            "expected_version": current["version"],
+            "local_date": local.date().isoformat(),
+            "local_time": local.strftime("%H:%M"),
+            "duration_minutes": 120,
+            "capacity": capacity,
+        },
+    )
+
+
+def test_meeting_limit_blocks_overflow_and_offers_new_seats_to_waitlist(calendar_system):
+    device, _, admin, _, member, _, meeting, ids = setup_group(calendar_system, 10)
+    assert fresh(member, meeting)["capacity"] == 14
+    for invalid in (1, 15):
+        assert set_limit(admin, meeting, invalid).status_code == 422
+    blocked = set_limit(admin, meeting, 9)
+    assert blocked.status_code == 409
+    assert blocked.json()["code"] == "capacity_below_enrolled"
+    assert "10 osób" in blocked.json()["message"]
+    response = set_limit(admin, meeting, 10)
+    assert response.status_code == 200, response.text
+    limited = fresh(member, meeting)
+    assert limited["capacity"] == 10 and limited["capacity_overridden"]
+    assert limited["free_count"] == 0 and limited["term_version"] == 1
+    late = as_player(device, ids[10])
+    assert declaration(late, meeting).status_code == 200
+    assert own(late, meeting)["allocation"] == "waitlist"
+    assert set_limit(admin, meeting, 11).status_code == 200
+    assert own(late, meeting)["allocation"] == "reserved"
+    assert fresh(member, meeting)["reserved_count"] == 1
+    assert set_limit(admin, meeting, 14).status_code == 200
+    assert not fresh(member, meeting)["capacity_overridden"]
+
+
+def test_new_meeting_and_series_carry_their_limit(calendar_system):
+    _, _, admin, _, member, _, _, _ = setup_group(calendar_system, 0)
+    body = {
+        "expected_version": 1,
+        "local_date": "2026-11-08",
+        "local_time": "17:00",
+        "duration_minutes": 120,
+        "venue": "Inna sala",
+        "capacity": 10,
+    }
+    response = mutate(admin, "/admin/meetings", body)
+    assert response.status_code == 200, response.text
+    assert fresh(member, response.json())["capacity"] == 10
+    series = {**schedule_body(admin, "2026-11-09", 3), "capacity": 12}
+    settings = apply(admin, series)
+    assert [rule["capacity"] for rule in settings["rules"] if rule["weekday"] == 3] == [12]
+    items = read_calendar(member)["items"]
+    thursdays = [
+        item
+        for item in items
+        if datetime.fromisoformat(item["starts_at"]).weekday() == 3
+        and item["source_date"] >= "2026-11-09"
+    ]
+    assert thursdays and all(item["capacity"] == 12 for item in thursdays)
+    assert mutate(admin, "/admin/schedule/preview", {**series, "capacity": 15}).status_code == 422

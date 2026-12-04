@@ -69,7 +69,37 @@ def proposed_occurrence(body, identifier=None):
         "Europe/Warsaw",
         body.venue,
         body.cost_grosz,
+        body.capacity,
     )
+
+
+async def set_capacity(db, row, capacity, actor_id, at):
+    """Change the seat limit of one future meeting.
+
+    Lowering below the people already holding a seat is refused (decision D41);
+    raising it offers the new seats to the waitlist in the usual order.
+    """
+    if row.deleted_at or row.capacity == capacity:
+        return False
+    if row.status != "cancelled":
+        occupied = sum(
+            entry.declaration == "going" and entry.allocation in {"seat", "reserved"}
+            for entry, _ in await enrollment.entries(db, row)
+        )
+        if capacity < occupied:
+            day = row.starts_at.astimezone(ZONE).strftime("%d.%m")
+            raise DomainError(
+                409,
+                "capacity_below_enrolled",
+                f"Na spotkanie {day} zapisanych jest już {occupied} osób. "
+                "Limit nie może być mniejszy.",
+            )
+    previous, row.capacity = row.capacity, capacity
+    if row.status != "cancelled" and capacity > previous:
+        await enrollment.rebalance(db, row, actor_id, at)
+    row.version += 1
+    audit(db, actor_id, "edit_meeting_capacity", row.id, at, {"capacity": capacity})
+    return True
 
 
 def validate_rule(rule):
@@ -234,6 +264,11 @@ async def reschedule(db, meeting_id, body, actor_id, clock):
             row.cost_grosz, row.cost_overridden = cost, overridden
             row.version += 1
             audit(db, actor_id, "edit_meeting_cost", row.id, at)
+    if "capacity" in body.model_fields_set:
+        schedule = await db.get(ScheduleVersion, row.calendar_schedule_id)
+        capacity = body.capacity if body.capacity is not None else schedule.capacity
+        await set_capacity(db, row, capacity, actor_id, at)
+        row.capacity_overridden = capacity != schedule.capacity
     if not changed_term:
         return row
     overlap = await db.scalar(
@@ -525,6 +560,7 @@ async def apply(db, body, actor_id, clock):
                 timezone=old.timezone,
                 venue=old.venue,
                 cost_grosz=old.cost_grosz,
+                capacity=old.capacity,
                 created_at=at,
             )
         if old.effective_from >= body.effective_from:
@@ -558,6 +594,7 @@ async def apply(db, body, actor_id, clock):
         timezone="Europe/Warsaw",
         venue=body.venue,
         cost_grosz=body.cost_grosz,
+        capacity=body.capacity,
         created_at=at,
     )
     db.add(new)
@@ -573,6 +610,8 @@ async def apply(db, body, actor_id, clock):
         if not row.deleted_at and not row.cost_overridden and row.cost_grosz != new.cost_grosz:
             row.cost_grosz = new.cost_grosz
             row.version += 1
+        if not row.capacity_overridden:
+            await set_capacity(db, row, new.capacity, actor_id, at)
         if (
             not row.deleted_at
             and not item.kept_exception
@@ -632,6 +671,7 @@ async def create_meeting(db, body, actor_id, clock):
             "Europe/Warsaw",
             body.venue,
             body.cost_grosz,
+            body.capacity,
         )
         item = occurrence(rule, body.local_date)
     except (ValueError, OverflowError) as exc:

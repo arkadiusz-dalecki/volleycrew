@@ -228,6 +228,13 @@
       "ApplySchedule": {
         "additionalProperties": false,
         "properties": {
+          "capacity": {
+            "default": 14,
+            "maximum": 14.0,
+            "minimum": 2.0,
+            "title": "Capacity",
+            "type": "integer"
+          },
           "cost_grosz": {
             "default": 0,
             "maximum": 100000000.0,
@@ -898,6 +905,13 @@
       "CreateMeetingInput": {
         "additionalProperties": false,
         "properties": {
+          "capacity": {
+            "default": 14,
+            "maximum": 14.0,
+            "minimum": 2.0,
+            "title": "Capacity",
+            "type": "integer"
+          },
           "cost_grosz": {
             "default": 0,
             "maximum": 100000000.0,
@@ -1519,6 +1533,11 @@
             "title": "Capacity",
             "type": "integer"
           },
+          "capacity_overridden": {
+            "default": false,
+            "title": "Capacity Overridden",
+            "type": "boolean"
+          },
           "cost_grosz": {
             "title": "Cost Grosz",
             "type": "integer"
@@ -1678,6 +1697,11 @@
           "capacity": {
             "title": "Capacity",
             "type": "integer"
+          },
+          "capacity_overridden": {
+            "default": false,
+            "title": "Capacity Overridden",
+            "type": "boolean"
           },
           "cost_grosz": {
             "title": "Cost Grosz",
@@ -3111,6 +3135,19 @@
       "RescheduleInput": {
         "additionalProperties": false,
         "properties": {
+          "capacity": {
+            "anyOf": [
+              {
+                "maximum": 14.0,
+                "minimum": 2.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capacity"
+          },
           "cost_grosz": {
             "anyOf": [
               {
@@ -3577,6 +3614,13 @@
       "ScheduleInput": {
         "additionalProperties": false,
         "properties": {
+          "capacity": {
+            "default": 14,
+            "maximum": 14.0,
+            "minimum": 2.0,
+            "title": "Capacity",
+            "type": "integer"
+          },
           "cost_grosz": {
             "default": 0,
             "maximum": 100000000.0,
@@ -3709,6 +3753,11 @@
       },
       "ScheduleView": {
         "properties": {
+          "capacity": {
+            "default": 14,
+            "title": "Capacity",
+            "type": "integer"
+          },
           "cost_grosz": {
             "title": "Cost Grosz",
             "type": "integer"
