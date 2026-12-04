@@ -75,6 +75,7 @@ test("preliminary ELO court updates after signup and cancellation and shares adm
       ).toBe(true);
   }
   await page.goto(`/meetings/${meeting.id}`);
+  await page.getByRole("tab", { name: "Skład" }).click();
   const preview = page.getByRole("region", {
     name: "Wstępne drużyny",
     exact: true,

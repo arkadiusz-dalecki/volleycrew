@@ -13,6 +13,7 @@ import "@fontsource/manrope/latin-ext-700.css";
 import { basePath } from "./lib/base";
 import { App } from "./app/App";
 import "./app/styles.css";
+import "./app/redesign.css";
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, staleTime: 15_000 } },

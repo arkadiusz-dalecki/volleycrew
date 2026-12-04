@@ -36,3 +36,20 @@ export async function touchTargets(page: import("@playwright/test").Page) {
       }),
     );
 }
+
+/** Calendar cards keep rare actions in a "Więcej/Zarządzaj" menu. */
+export async function openAgendaMenu(card: import("@playwright/test").Locator) {
+  const menu = card.locator("details.agenda-more");
+  if (!(await menu.evaluate((element) => (element as HTMLDetailsElement).open)))
+    await menu.locator("summary").click();
+}
+
+export async function openAllAgendaMenus(
+  page: import("@playwright/test").Page,
+) {
+  await page
+    .locator("details.agenda-more")
+    .evaluateAll((menus) =>
+      menus.forEach((menu) => ((menu as HTMLDetailsElement).open = true)),
+    );
+}

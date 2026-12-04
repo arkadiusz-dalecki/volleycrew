@@ -10,6 +10,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock3,
+  Ellipsis,
   MapPin,
 } from "lucide-react";
 import { api, unwrap } from "../../lib/api/client";
@@ -346,22 +347,34 @@ export function CalendarPage() {
                       >
                         <ArrowRight size={18} />
                       </button>
-                      <AddToCalendar meeting={item} compact />
-                      {adminView && (
-                        <MeetingActions
-                          meeting={item}
-                          compact
-                          onDeleted={setNotice}
-                          onChanged={(updated, resultNotice) => {
-                            const date = localDate(updated.starts_at);
-                            if (selected || date.slice(0, 7) !== month)
-                              setSelected(date);
-                            if (date.slice(0, 7) !== month)
-                              setParams({ month: date.slice(0, 7) });
-                            setNotice(resultNotice);
-                          }}
-                        />
-                      )}
+                      <details className="agenda-more">
+                        <summary>
+                          <Ellipsis size={18} aria-hidden="true" />
+                          <span>{adminView ? "Zarządzaj" : "Więcej"}</span>
+                          <span className="sr-only">
+                            {" "}
+                            {dateLabel(item.starts_at, item.timezone)}
+                          </span>
+                        </summary>
+                        <div className="agenda-more-content">
+                          <AddToCalendar meeting={item} compact />
+                          {adminView && (
+                            <MeetingActions
+                              meeting={item}
+                              compact
+                              onDeleted={setNotice}
+                              onChanged={(updated, resultNotice) => {
+                                const date = localDate(updated.starts_at);
+                                if (selected || date.slice(0, 7) !== month)
+                                  setSelected(date);
+                                if (date.slice(0, 7) !== month)
+                                  setParams({ month: date.slice(0, 7) });
+                                setNotice(resultNotice);
+                              }}
+                            />
+                          )}
+                        </div>
+                      </details>
                     </li>
                   ))}
                 </ul>

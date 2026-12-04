@@ -1,5 +1,6 @@
 import { expect, test } from "./fixtures";
 import { adminLogin } from "./auth-helpers";
+import { openAgendaMenu } from "./ui-helpers";
 
 test("single exception, schedule preview, reconfirmation, stale organizer tab and cancellation", async ({
   page,
@@ -253,6 +254,7 @@ test("organizer changes and cancels a generated slot directly on its calendar ca
   const month = `${year}-06`;
   await page.goto(`/calendar?month=${month}`);
   const first = page.locator(".agenda-card").first();
+  await openAgendaMenu(first);
   await expect(
     first.getByRole("button", { name: "Edytuj to spotkanie", exact: true }),
   ).toBeVisible();
@@ -292,12 +294,14 @@ test("organizer changes and cancels a generated slot directly on its calendar ca
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
+  await openAgendaMenu(first);
   await first.getByRole("button", { name: "Odwołaj", exact: true }).click();
   await expect(
     page.getByRole("dialog", { name: "Odwołać spotkanie?" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Anuluj zmianę" }).click();
   await expect(first.getByText("Zaplanowane", { exact: true })).toBeVisible();
+  await openAgendaMenu(first);
   await first.getByRole("button", { name: "Odwołaj", exact: true }).click();
   await page.getByRole("button", { name: "Potwierdzam odwołanie" }).click();
   await expect(first.getByText("Odwołane", { exact: true })).toBeVisible();

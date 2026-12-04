@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { test, expect } from "@playwright/test";
 import { adminLogin } from "./auth-helpers";
 import { shiftMonth } from "../src/features/meetings/dates";
-import { audit } from "./ui-helpers";
+import { audit, openAllAgendaMenus } from "./ui-helpers";
 
 test("choose a personal calendar, download ICS and keep cancelled meetings excluded", async ({
   page,
@@ -96,6 +96,8 @@ test("calendar cards keep the individual picker without bulk export", async ({
       Date.parse(item.ends_at) > Date.now(),
   );
   expect(eligible.length).toBeGreaterThan(1);
+  await expect(page.locator(".agenda-card").first()).toBeVisible();
+  await openAllAgendaMenus(page);
   await expect(
     page
       .locator(".agenda-list")

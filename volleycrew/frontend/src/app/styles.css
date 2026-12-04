@@ -89,7 +89,7 @@ h3 {
 }
 .nav-caption {
   margin: 52px 14px 16px;
-  font-size: 0.625rem;
+  font-size: 0.75rem;
   letter-spacing: 1.8px;
   color: var(--muted);
 }
@@ -106,7 +106,7 @@ h3 {
   border-radius: 10px;
   text-decoration: none;
   color: #697764;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 500;
 }
 .side-nav a.active {
@@ -135,7 +135,7 @@ h3 {
   background: #f5f7ee;
   border-radius: 13px;
   color: #52654b;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   line-height: 1.8;
 }
 .venue strong {
@@ -146,7 +146,7 @@ h3 {
   border-top: 1px solid var(--line);
   margin-top: 24px;
   padding-top: 23px;
-  font-size: 0.5625rem;
+  font-size: 0.75rem;
   letter-spacing: 1.4px;
   color: var(--muted);
 }
@@ -169,7 +169,7 @@ h3 {
   gap: 12px;
   align-items: center;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
 }
 .breadcrumb span {
   color: #365344;
@@ -178,7 +178,7 @@ h3 {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   color: var(--muted);
 }
 .mobile-brand,
@@ -196,7 +196,7 @@ h3 {
 .page-heading p {
   margin-top: 11px;
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   line-height: 1.8;
 }
 .dashboard {
@@ -236,7 +236,7 @@ h3 {
   z-index: 1;
 }
 .eyebrow {
-  font-size: 0.5625rem;
+  font-size: 0.75rem;
   letter-spacing: 1.6px;
   color: #c3d8b4;
   display: flex;
@@ -261,7 +261,7 @@ h3 {
   align-items: center;
   gap: 9px;
   margin-top: 12px;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: #d4e3c9;
 }
 .court-illustration {
@@ -337,7 +337,7 @@ h3 {
 }
 .participation-placeholder p {
   margin-top: 7px;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   line-height: 1.8;
   color: var(--muted);
 }
@@ -380,7 +380,7 @@ h3 {
   line-height: 1.7;
 }
 .empty-state p {
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: var(--muted);
   line-height: 1.9;
   margin-top: 9px;
@@ -391,7 +391,7 @@ h3 {
 }
 .upcoming > p {
   margin: 19px 0;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   line-height: 1.9;
   color: var(--muted);
 }
@@ -402,7 +402,7 @@ h3 {
   min-height: 44px;
   color: #557740;
   text-decoration: none;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 600;
 }
 .text-link:hover {
@@ -421,12 +421,12 @@ h3 {
   color: #7f9b5a;
 }
 .community-note h3 {
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
 }
 .community-note p {
   margin-top: 8px;
   color: #71835e;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   line-height: 1.9;
 }
 .full-page-empty {
@@ -447,14 +447,14 @@ h3 {
   color: var(--muted);
 }
 .app-footer > span {
-  font-size: 0.5625rem;
+  font-size: 0.75rem;
   letter-spacing: 1.3px;
 }
 .service-status {
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   color: var(--muted);
   min-height: 44px;
 }
@@ -565,7 +565,7 @@ h3 {
     margin-bottom: 23px;
   }
   .page-heading p {
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
   }
   .hero {
     min-height: 260px;
@@ -578,10 +578,10 @@ h3 {
     font-size: 1.9375rem;
   }
   .hero p {
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
   }
   .eyebrow {
-    font-size: 0.5rem;
+    font-size: 0.75rem;
     letter-spacing: 1.2px;
   }
   .mini-court {
@@ -604,10 +604,10 @@ h3 {
     padding: 22px 20px;
   }
   .participation-placeholder h3 {
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
   }
   .participation-placeholder p {
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
   }
   .card {
     padding: 22px 20px;
@@ -645,7 +645,7 @@ h3 {
     text-align: center;
     overflow-wrap: anywhere;
     gap: 6px;
-    font-size: 0.625rem;
+    font-size: 0.75rem;
     color: var(--muted);
     text-decoration: none;
   }
@@ -700,7 +700,7 @@ h3 {
 }
 .button.small {
   padding: 8px 12px;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 .button.wide {
   width: 100%;
@@ -748,7 +748,7 @@ h3 {
   gap: 8px;
   margin-top: 26px;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
 }
 .form-field {
   display: flex;
@@ -774,7 +774,7 @@ h3 {
 .private-status small {
   display: block;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   line-height: 1.5;
   font-weight: 400;
 }
@@ -785,7 +785,7 @@ h3 {
 }
 .form-note {
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   line-height: 1.7;
   margin: 16px 0;
 }
@@ -885,7 +885,7 @@ h3 {
   gap: 10px;
   padding: 16px;
   margin-top: 12px;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   color: #587047;
 }
 .admin-settings {
@@ -915,7 +915,7 @@ h3 {
   overflow-wrap: anywhere;
 }
 .invite-list li {
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 .admin-player-list strong {
   font-size: 0.875rem;
@@ -924,7 +924,7 @@ h3 {
   display: block;
   color: var(--muted);
   margin-top: 6px;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
 }
 .row-actions {
   display: flex;
@@ -981,7 +981,7 @@ h3 {
     padding: 8px;
   }
   .header-actions .button span {
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
   }
   .admin-link {
     margin: 8px 0;
@@ -1036,7 +1036,7 @@ input:focus-visible {
   flex-direction: column;
   gap: 5px;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
 }
 .calendar-jump input {
   max-width: 190px;
@@ -1056,7 +1056,7 @@ input:focus-visible {
 }
 .month-grid th {
   height: 36px;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 500;
   color: var(--muted);
 }
@@ -1113,7 +1113,7 @@ input:focus-visible {
   justify-content: center;
   margin-top: 20px;
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
 }
 .calendar-legend span {
   display: flex;
@@ -1161,7 +1161,7 @@ input:focus-visible {
   line-height: 1.2;
 }
 .agenda-date small {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   text-transform: uppercase;
 }
 .agenda-copy {
@@ -1170,20 +1170,20 @@ input:focus-visible {
 }
 .agenda-copy h3 {
   margin: 8px 0;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 .agenda-copy p {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: var(--muted);
   margin: 5px 0;
 }
 .agenda-copy > small {
   display: block;
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   margin-top: 10px;
 }
 .agenda-open {
@@ -1194,7 +1194,7 @@ input:focus-visible {
 .meeting-state {
   display: inline-flex;
   align-items: center;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 600;
   padding: 5px 9px;
   background: #eef3e5;
@@ -1221,13 +1221,13 @@ input:focus-visible {
   padding: 20px 24px 0;
 }
 .meeting-meta > span:last-child {
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   color: var(--muted);
 }
 .meeting-message {
   padding: 16px 24px 24px;
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   line-height: 1.7;
 }
 .meeting-date time {
@@ -1249,11 +1249,11 @@ input:focus-visible {
 .meeting-roster small {
   display: block;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   margin-top: 4px;
 }
 .count-badge {
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   background: #f1f4eb;
   border-radius: 8px;
   padding: 5px 9px;
@@ -1311,7 +1311,7 @@ input:focus-visible {
     font-size: 1.4375rem;
   }
   .agenda-copy h3 {
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
   }
   .agenda-open {
     padding: 10px;
@@ -1323,7 +1323,7 @@ input:focus-visible {
     padding: 14px 20px 20px;
   }
   .hero .meeting-date {
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
   }
   .meeting-date time {
     line-height: 1.6;
@@ -1348,7 +1348,7 @@ input:focus-visible {
   line-height: 1.5;
 }
 .participation-title p {
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: var(--muted);
   margin-top: 5px;
 }
@@ -1359,7 +1359,7 @@ input:focus-visible {
   margin: 14px 0;
 }
 .participation-deadline {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   color: var(--muted);
   line-height: 1.7;
   margin-top: 18px;
@@ -1372,7 +1372,7 @@ input:focus-visible {
   margin: 16px 0;
 }
 .inline-confirmation p {
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   line-height: 1.7;
   margin-top: 8px;
 }
@@ -1392,7 +1392,7 @@ input:focus-visible {
 }
 .offer-list small {
   display: block;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: var(--muted);
   margin-top: 6px;
 }
@@ -1400,7 +1400,7 @@ input:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 5px;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   color: var(--muted);
 }
 .priority-select select {
@@ -1411,7 +1411,7 @@ input:focus-visible {
   color: var(--green);
   padding: 8px;
   font: inherit;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 @media (max-width: 43.75em) {
   .participation-card {
@@ -1447,7 +1447,7 @@ input:focus-visible {
   border-radius: 16px;
 }
 .schedule-preview > p {
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   line-height: 1.7;
   margin: 12px 0;
 }
@@ -1462,20 +1462,20 @@ input:focus-visible {
   gap: 6px;
   padding: 12px 0;
   border-top: 1px solid #dfe6d5;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   line-height: 1.6;
 }
 .schedule-change-list small {
   color: #916044;
 }
 .schedule-examples li {
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   line-height: 1.7;
   margin: 6px 0;
 }
 .scheduled-rules {
   margin-top: 20px;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: var(--muted);
   line-height: 1.8;
 }
@@ -1489,7 +1489,7 @@ input:focus-visible {
   padding: 18px 24px;
   background: #faf2df;
   color: #745f2d;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   line-height: 1.7;
 }
 .term-change-banner strong {
@@ -1502,7 +1502,7 @@ input:focus-visible {
   }
   .term-change-banner {
     padding: 18px 20px;
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
   }
 }
 
@@ -1661,7 +1661,7 @@ input:focus-visible {
 .attendance-name small,
 .attendance-name .text-link {
   display: block;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   margin-top: 5px;
 }
 .attendance-controls {
@@ -1673,7 +1673,7 @@ input:focus-visible {
 .attendance-controls .button {
   min-height: 44px;
   padding: 8px 12px;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
 }
 .attendance-controls [aria-pressed="true"] {
   background: #e5eedb;
@@ -1681,7 +1681,7 @@ input:focus-visible {
   border-color: #7f976a;
 }
 .presence-label {
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: #667b53;
 }
 .presence-label.absent {
@@ -1715,7 +1715,7 @@ input:focus-visible {
   background: #fff;
 }
 .room-team-state {
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 600;
   margin: 24px 0 14px;
 }
@@ -1745,7 +1745,7 @@ input:focus-visible {
   border-radius: 10px;
   background: #eaf1e0;
   color: #4e7045;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 700;
 }
 .court-team-summary.side-1 .court-team-letter {
@@ -1753,13 +1753,13 @@ input:focus-visible {
   color: #9a7645;
 }
 .court-team-summary h3 {
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   line-height: 1.5;
   margin: 0;
 }
 .court-team-summary p {
   margin-top: 3px;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   color: var(--muted);
   line-height: 1.6;
 }
@@ -1835,7 +1835,7 @@ input:focus-visible {
   place-items: center;
   width: 36px;
   height: 36px;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   background: #fafff3;
   border: 2px solid #fff;
   box-shadow: 0 2px 5px #3d5d3220;
@@ -1848,7 +1848,7 @@ input:focus-visible {
 }
 .court-player-name {
   display: block;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   line-height: 1.5;
   font-weight: 550;
   overflow-wrap: anywhere;
@@ -1856,7 +1856,7 @@ input:focus-visible {
 }
 .court-player-name small {
   display: block;
-  font-size: 0.625rem;
+  font-size: 0.75rem;
   color: var(--muted);
   font-weight: 400;
 }
@@ -1909,7 +1909,7 @@ button.court-player:disabled {
   border: 1px solid #d8e0cc;
   padding: 4px 9px;
   border-radius: 4px;
-  font-size: 0.5rem;
+  font-size: 0.75rem;
   letter-spacing: 2px;
 }
 .court-rotation {
@@ -1920,10 +1920,10 @@ button.court-player:disabled {
   border-radius: 11px;
 }
 .court-rotation h3 {
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 .court-rotation > p {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   color: var(--muted);
   margin-top: 7px;
 }
@@ -1938,7 +1938,7 @@ button.court-player:disabled {
 }
 .rotation-side > small {
   display: block;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   color: var(--muted);
   margin-bottom: 7px;
 }
@@ -1950,7 +1950,7 @@ button.court-player:disabled {
   background: #f5ecdf;
 }
 .court-caption {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
 }
 .history-entry {
   padding: 24px 0;
@@ -1960,7 +1960,7 @@ button.court-player:disabled {
   margin: 12px;
 }
 .history-kind {
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: #567446;
 }
 .history-kind.no_show,
@@ -1971,7 +1971,7 @@ button.court-player:disabled {
   border-left: 2px solid #a8ba93;
   padding: 10px 14px;
   margin: 12px 0;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   overflow-wrap: anywhere;
 }
 .history-correction p {
@@ -2131,7 +2131,7 @@ button.court-player:disabled {
   margin: 24px 0 14px;
 }
 .result-score > span {
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: var(--muted);
 }
 .result-score > strong {
@@ -2150,7 +2150,7 @@ button.court-player:disabled {
   display: flex;
   gap: 14px;
   align-items: center;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
 }
 .result-deltas strong {
   font-size: 1.375rem;
@@ -2169,14 +2169,14 @@ button.court-player:disabled {
   min-height: 44px;
   cursor: pointer;
   padding: 10px 0;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 .result-revisions ol {
   list-style: none;
   padding: 0;
 }
 .result-revisions li {
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   padding: 10px 0;
   border-bottom: 1px solid #eceee8;
 }
@@ -2186,7 +2186,7 @@ button.court-player:disabled {
   color: var(--muted);
 }
 .result-private-reasons p {
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   margin: 12px 0;
   overflow-wrap: anywhere;
 }
@@ -2245,7 +2245,7 @@ button.court-player:disabled {
 .ranking-list small {
   display: block;
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   margin-top: 4px;
 }
 .ranking-position {
@@ -2289,7 +2289,7 @@ button.court-player:disabled {
 }
 .result-history-list li small {
   display: block;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   margin-top: 7px;
   color: var(--muted);
 }
@@ -2309,7 +2309,7 @@ button.court-player:disabled {
 .rating-history-list p,
 .rating-history-list small {
   display: block;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   color: var(--muted);
   margin-top: 6px;
 }
@@ -2327,7 +2327,7 @@ button.court-player:disabled {
 @media (max-width: 30em) {
   .ranking-tabs .button {
     flex: 1;
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     padding-inline: 10px;
   }
   .ranking-list > li {
@@ -2335,7 +2335,7 @@ button.court-player:disabled {
     grid-template-columns: 28px minmax(0, 1fr) auto;
   }
   .ranking-list a strong {
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
   }
   .ranking-points {
     font-size: 1.0625rem;
@@ -2411,7 +2411,7 @@ small,
   background: #fffaf0;
   border-radius: 12px;
   margin-bottom: 20px;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   line-height: 1.7;
 }
 .confirm-dialog {
@@ -2588,7 +2588,7 @@ select {
   background: white;
 }
 .preview-profiles > span {
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: var(--muted);
 }
 .preview-profiles .row-actions {
@@ -2669,7 +2669,7 @@ select {
 .view-mode-bar > span,
 .view-mode-bar > small {
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 .view-mode-bar [aria-pressed="true"] {
   background: var(--green);
@@ -2851,7 +2851,7 @@ select {
 .password-toggle {
   flex: 0 1 auto;
   max-inline-size: 100%;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
 }
 .password-toggle[aria-pressed="true"] {
   border-color: var(--accent);
@@ -3186,7 +3186,7 @@ h3,
   padding: 0.25rem 0.5rem;
   border-radius: 0.5rem;
   background: #eef1ed;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   line-height: 1.3;
 }
 
@@ -3202,7 +3202,7 @@ h3,
 
 @container (width < 22rem) {
   .settlement-table {
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
   }
 
   .settlement-table th,
@@ -3225,13 +3225,13 @@ h3,
 
   .settlement-status {
     padding: 0.125rem 0.25rem;
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
   }
 }
 
 @container (width < 22rem) {
   .settlement-summary-table {
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
   }
 
   .settlement-summary-table :is(th, td) {
@@ -3239,7 +3239,7 @@ h3,
   }
 
   .settlement-summary-table thead th {
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
   }
 
   .settlement-summary-table th:first-child {
