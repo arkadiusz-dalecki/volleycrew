@@ -36,6 +36,7 @@ class ScheduleView(BaseModel):
     timezone: str
     venue: str
     cost_grosz: int
+    capacity: int = 14
 
 
 class ResolveOccurrence(Input):
@@ -60,6 +61,7 @@ class MeetingSummary(BaseModel):
     previous_ends_at: datetime | None = None
     is_exception: bool = False
     cost_overridden: bool = False
+    capacity_overridden: bool = False
     persisted: bool
     participant_count: int = 0
     waitlist_count: int = 0

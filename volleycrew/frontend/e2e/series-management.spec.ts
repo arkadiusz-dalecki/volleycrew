@@ -1,5 +1,6 @@
 import { test, expect } from "./fixtures";
 import { adminLogin } from "./auth-helpers";
+import { openAgendaMenu } from "./ui-helpers";
 
 async function post(
   context: import("@playwright/test").BrowserContext,
@@ -68,6 +69,7 @@ test("delete a cancelled occurrence, edit its series and delete the future serie
   ).toBe(true);
   await page.goto(`/calendar?month=${month}`);
   const card = page.locator(".agenda-card").filter({ hasText: "Odwołane" });
+  await openAgendaMenu(card);
   await card
     .getByRole("button", { name: "Usuń spotkanie", exact: true })
     .click();

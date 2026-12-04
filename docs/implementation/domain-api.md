@@ -10,7 +10,7 @@
 
 ## Common rules
 
-- One group. Meeting limit: 14 participants. Administrator and priority status are independent properties. The priority status is not visible to other players: your own status is available in the profile, the administrator can see everyone's status. Own view remains the current assumption; the new instruction excludes public markings.
+- One group. Meeting limit: 2 to 14 participants, 14 by default, set per series or per meeting (see decisions.md, "Configurable meeting capacity"). Administrator and priority status are independent properties. The priority status is not visible to other players: your own status is available in the profile, the administrator can see everyone's status. Own view remains the current assumption; the new instruction excludes public markings.
 - Default schedule: Tuesday, 18:00–20:00, I LO in Gdańsk, `Europe/Warsaw`. The day of the week is a setting, not a limitation of the model.
 - Store event dates as zone-aware UTC moments. The repeat rule includes the local time and IANA zone. Calculate the next date in the rule zone, not by adding 168 UTC hours.
 - The limit for cancellation and protection of places is exactly 24 hours before a specific start. `now < starts_at - 24h` means the earlier period, `now >= starts_at - 24h` means the protected period. A regular withdrawal exactly at the boundary is not late; it becomes late only after the boundary. The server clock is the source of truth, injected in tests.

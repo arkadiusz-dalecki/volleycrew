@@ -7,6 +7,7 @@ import type { components } from "../../lib/api/schema";
 import { dateLabel, hour, localDate } from "../meetings/dates";
 import { CostField } from "../settlements/CostField";
 import { money, toGrosz, amountText } from "../settlements/money";
+import { CapacityField, DEFAULT_CAPACITY } from "./CapacityField";
 import { refreshSchedule } from "./refresh";
 
 type Settings = components["schemas"]["ScheduleSettings"];
@@ -70,6 +71,9 @@ function ScheduleForm({
   const [time, setTime] = useState(current?.local_time.slice(0, 5) ?? "18:00");
   const [duration, setDuration] = useState(current?.duration_minutes ?? 120);
   const [cost, setCost] = useState(amountText(current?.cost_grosz ?? 0));
+  const [capacity, setCapacity] = useState(
+    current?.capacity ?? DEFAULT_CAPACITY,
+  );
   const [venue, setVenue] = useState(current?.venue ?? "I LO w Gdańsku");
   const [preview, setPreview] = useState<
     | components["schemas"]["SchedulePreview"]
@@ -92,6 +96,7 @@ function ScheduleForm({
     duration_minutes: duration,
     venue,
     cost_grosz: toGrosz(cost),
+    capacity,
   };
   function edit() {
     setPreview(null);
@@ -256,6 +261,14 @@ function ScheduleForm({
             setCost(value);
           }}
         />
+        <CapacityField
+          value={capacity}
+          disabled={busy}
+          onChange={(value) => {
+            edit();
+            setCapacity(value);
+          }}
+        />
         <button className="button" disabled={busy}>
           Pokaż podgląd harmonogramu
         </button>
@@ -274,7 +287,7 @@ function ScheduleForm({
                 ? `${until.split("-").reverse().join(".")} (włącznie)`
                 : "bez końca"}{" "}
               · {weekdays[weekday]}, {time} · {duration} min · {venue} ·{" "}
-              {money(toGrosz(cost))}
+              {money(toGrosz(cost))} · do {capacity} osób
             </strong>
           </p>
           {"existing" in preview ? (

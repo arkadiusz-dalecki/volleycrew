@@ -175,7 +175,9 @@ async def confirm_attendance(db, meeting, actor_id, at):
         )
     if sum(row.draft_state == "present" for row in rows.values()) > meeting.capacity:
         raise DomainError(
-            409, "capacity_conflict", "Na spotkaniu może być najwyżej 14 obecnych osób."
+            409,
+            "capacity_conflict",
+            f"Na spotkaniu może być najwyżej {meeting.capacity} obecnych osób.",
         )
     for row in rows.values():
         row.confirmed_state = row.draft_state

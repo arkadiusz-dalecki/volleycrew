@@ -35,9 +35,11 @@ class ScheduleVersion(Base):
     timezone: Mapped[str] = mapped_column(String(64))
     venue: Mapped[str] = mapped_column(String(160))
     cost_grosz: Mapped[int] = mapped_column(Integer, server_default="0")
+    capacity: Mapped[int] = mapped_column(Integer, default=14, server_default="14")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     __table_args__ = (
         CheckConstraint("cost_grosz BETWEEN 0 AND 100000000", name="schedule_versions_valid_cost"),
+        CheckConstraint("capacity BETWEEN 2 AND 14", name="schedule_versions_valid_capacity"),
         CheckConstraint("weekday BETWEEN 0 AND 6"),
         CheckConstraint("duration_minutes BETWEEN 1 AND 1440"),
         CheckConstraint("effective_until IS NULL OR effective_until > effective_from"),
@@ -77,6 +79,9 @@ class Meeting(Base):
     team_revision: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     attendance_confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     capacity: Mapped[int] = mapped_column(Integer, default=14, server_default="14")
+    capacity_overridden: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="false"
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     __table_args__ = (
         UniqueConstraint("schedule_version_id", "source_date", name="meeting_source_unique"),
@@ -85,7 +90,7 @@ class Meeting(Base):
         ),
         CheckConstraint("cost_grosz BETWEEN 0 AND 100000000", name="meetings_valid_cost"),
         CheckConstraint("ends_at > starts_at"),
-        CheckConstraint("capacity = 14"),
+        CheckConstraint("capacity BETWEEN 2 AND 14", name="meetings_valid_capacity"),
         CheckConstraint("term_version > 0 AND version > 0"),
         CheckConstraint(
             "status IN ('scheduled','attendance_checked','teams_confirmed','completed','cancelled')"

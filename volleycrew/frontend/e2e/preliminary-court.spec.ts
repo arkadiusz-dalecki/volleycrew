@@ -1,6 +1,6 @@
 import { expect, test } from "./fixtures";
 import { adminLogin } from "./auth-helpers";
-import { audit } from "./ui-helpers";
+import { audit, expandParticipation } from "./ui-helpers";
 import type { BrowserContext } from "@playwright/test";
 
 async function write(
@@ -75,6 +75,7 @@ test("preliminary ELO court updates after signup and cancellation and shares adm
       ).toBe(true);
   }
   await page.goto(`/meetings/${meeting.id}`);
+  await page.getByRole("tab", { name: "Skład" }).click();
   const preview = page.getByRole("region", {
     name: "Wstępne drużyny",
     exact: true,
@@ -106,6 +107,7 @@ test("preliminary ELO court updates after signup and cancellation and shares adm
   await expect(publicPreview.getByText(/Wyrównane według ELO/)).toBeVisible();
   await page.clock.fastForward(31_000);
   await expect(preview.locator(".court-player")).toHaveCount(5);
+  await expandParticipation(userPage);
   await userPage
     .getByRole("button", { name: "Rezygnuję", exact: true })
     .click();

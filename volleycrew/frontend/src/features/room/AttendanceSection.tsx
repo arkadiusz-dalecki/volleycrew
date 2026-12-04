@@ -1,3 +1,4 @@
+import { Check, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -213,7 +214,8 @@ export function AttendanceSection({
                       disabled={locked || staleChecks}
                       onClick={() => updateChecks(row.player.id, "present")}
                     >
-                      Obecny/a
+                      <Check size={20} aria-hidden="true" />
+                      <span className="attendance-choice">Obecny/a</span>
                     </button>
                     <button
                       className="button small"
@@ -221,7 +223,8 @@ export function AttendanceSection({
                       disabled={locked || staleChecks}
                       onClick={() => updateChecks(row.player.id, "absent")}
                     >
-                      Nieobecny/a
+                      <X size={20} aria-hidden="true" />
+                      <span className="attendance-choice">Nieobecny/a</span>
                     </button>
                   </div>
                 )}

@@ -11,6 +11,7 @@ import { MeetingActions } from "../schedule/MeetingActions";
 import { ParticipationCard } from "./ParticipationCard";
 import { OfferManager } from "./OfferManager";
 import { useQuery } from "@tanstack/react-query";
+import { MeetingTabs, type MeetingTab } from "./MeetingTabs";
 import { Link, useLocation, useParams } from "react-router-dom";
 import {
   ArrowLeft,
@@ -70,6 +71,76 @@ function Roster({
       )}
     </section>
   );
+}
+
+function meetingTabs(item: Detail, adminView: boolean): MeetingTab[] {
+  const lineup =
+    item.status === "scheduled" ? (
+      <PreliminaryCourt key={`preliminary-${item.id}`} meeting={item} />
+    ) : null;
+  const confirmed =
+    item.persisted && item.status !== "cancelled" && !adminView ? (
+      item.status !== "completed" || item.next_match_in_progress ? (
+        <ConfirmedCourt key={`court-${item.id}`} meetingId={item.id} />
+      ) : null
+    ) : null;
+  const result =
+    item.persisted && item.status === "completed" && !adminView ? (
+      <ResultCard meetingId={item.id} />
+    ) : null;
+  const tabs: MeetingTab[] = [];
+  if (adminView)
+    tabs.push({
+      id: "lead",
+      label: "Prowadź",
+      content: (
+        <>
+          {item.persisted && item.status === "scheduled" && (
+            <OfferManager meetingId={item.id} termVersion={item.term_version} />
+          )}
+          <MeetingActions key={item.id} meeting={item} />
+          {item.persisted && item.status !== "cancelled" && (
+            <RoomPanel key={`room-${item.id}`} meetingId={item.id} />
+          )}
+        </>
+      ),
+    });
+  if (lineup || confirmed || result)
+    tabs.push({
+      id: "lineup",
+      label: item.status === "completed" ? "Wynik" : "Skład",
+      content: (
+        <>
+          {lineup}
+          {confirmed}
+          {result}
+        </>
+      ),
+    });
+  tabs.push({
+    id: "roster",
+    label: "Zapisani",
+    count: item.participants.length,
+    content: (
+      <>
+        {!!item.awaiting_confirmation.length && (
+          <Roster
+            title="Oczekują na potwierdzenie"
+            players={item.awaiting_confirmation}
+          />
+        )}
+        <Roster title="Uczestnicy" players={item.participants} />
+      </>
+    ),
+  });
+  if (item.status !== "completed")
+    tabs.push({
+      id: "waitlist",
+      label: "Rezerwa",
+      count: item.waitlist.length,
+      content: <Roster title="Rezerwa" players={item.waitlist} />,
+    });
+  return tabs;
 }
 
 export function MeetingPage() {
@@ -220,48 +291,19 @@ export function MeetingPage() {
                         To spotkanie jest już zakończone.
                       </p>
                     )
-                  ) : (
-                    <ParticipationCard key={item.id} meeting={item} />
-                  )}
+                  ) : null}
                   <AddToCalendar meeting={item} />
                 </section>
-                {item.status === "scheduled" && (
-                  <PreliminaryCourt
-                    key={`preliminary-${item.id}`}
-                    meeting={item}
-                  />
+                {item.status !== "cancelled" && item.status !== "completed" && (
+                  <div className="participation-dock">
+                    <ParticipationCard key={item.id} meeting={item} />
+                  </div>
                 )}
-                {adminView && item.persisted && item.status === "scheduled" && (
-                  <OfferManager
-                    meetingId={item.id}
-                    termVersion={item.term_version}
-                  />
-                )}
-                {adminView && <MeetingActions key={item.id} meeting={item} />}
-                {item.persisted &&
-                  item.status !== "cancelled" &&
-                  (adminView ? (
-                    <RoomPanel key={`room-${item.id}`} meetingId={item.id} />
-                  ) : item.status !== "completed" ||
-                    item.next_match_in_progress ? (
-                    <ConfirmedCourt
-                      key={`court-${item.id}`}
-                      meetingId={item.id}
-                    />
-                  ) : null)}
-                {item.persisted &&
-                  item.status === "completed" &&
-                  !adminView && <ResultCard meetingId={item.id} />}
-                {!!item.awaiting_confirmation.length && (
-                  <Roster
-                    title="Oczekują na potwierdzenie"
-                    players={item.awaiting_confirmation}
-                  />
-                )}
-                <Roster title="Uczestnicy" players={item.participants} />
-                {item.status !== "completed" && (
-                  <Roster title="Rezerwa" players={item.waitlist} />
-                )}
+                <MeetingTabs
+                  key={`tabs-${item.id}`}
+                  defaultTab={adminView ? "lead" : undefined}
+                  tabs={meetingTabs(item, adminView)}
+                />
               </div>
               <aside className="right-column">
                 <section className="card upcoming">

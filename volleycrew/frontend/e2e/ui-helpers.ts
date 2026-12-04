@@ -36,3 +36,33 @@ export async function touchTargets(page: import("@playwright/test").Page) {
       }),
     );
 }
+
+/** Calendar cards keep rare actions in a "Więcej/Zarządzaj" menu. */
+export async function openAgendaMenu(card: import("@playwright/test").Locator) {
+  const menu = card.locator("details.agenda-more");
+  if (!(await menu.evaluate((element) => (element as HTMLDetailsElement).open)))
+    await menu.locator("summary").click();
+}
+
+export async function openAllAgendaMenus(
+  page: import("@playwright/test").Page,
+) {
+  await page
+    .locator("details.agenda-more")
+    .evaluateAll((menus) =>
+      menus.forEach((menu) => ((menu as HTMLDetailsElement).open = true)),
+    );
+}
+
+/** On phones the own participation card collapses after a decision. */
+export async function expandParticipation(
+  page: import("@playwright/test").Page,
+) {
+  const card = page.getByRole("region", { name: "Twój udział" });
+  await card
+    .getByRole("button", { name: /^(Opcje|Rezygnuję|Potwierdzam obecność)$/ })
+    .first()
+    .waitFor();
+  const toggle = card.getByRole("button", { name: "Opcje", exact: true });
+  if (await toggle.isVisible()) await toggle.click();
+}

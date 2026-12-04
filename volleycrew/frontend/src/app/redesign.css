@@ -1,0 +1,451 @@
+/*
+ * Mobile redesign layer (2026-12).
+ * Tokens first, then component rules that use them. Loaded after styles.css,
+ * so it only overrides what the redesign changes.
+ */
+:root {
+  --vc-bg: #f6f7f3;
+  --vc-surface: #ffffff;
+  --vc-surface-2: #eaeee5;
+  --vc-line: #e1e6da;
+  --vc-line-strong: #c9d3c2;
+  --vc-ink: #1d3530;
+  --vc-ink-2: #4f5f57;
+  --vc-ink-3: #5b675f;
+  --vc-brand: #204f40;
+  --vc-brand-press: #173b30;
+  --vc-brand-tint: #e3ede4;
+  --vc-accent: #c7e36b;
+  --vc-team-a: #ddebdd;
+  --vc-team-b: #f8e6d6;
+  --vc-ok-bg: #e3f1e6;
+  --vc-ok: #2f6b45;
+  --vc-warn-bg: #fff3dc;
+  --vc-warn: #9a5b00;
+  --vc-danger-bg: #fbe9e6;
+  --vc-danger: #b3362b;
+  --vc-radius-s: 8px;
+  --vc-radius-m: 12px;
+  --vc-radius-l: 16px;
+  --vc-touch: 48px;
+  --vc-nav-height: calc(68px + env(safe-area-inset-bottom, 0px));
+  --vc-shadow-dock: 0 -6px 18px rgb(29 53 48 / 10%);
+
+  /* Older names now point at the tokens. */
+  --muted: var(--vc-ink-3);
+  --line: var(--vc-line);
+  --green: var(--vc-brand);
+  color: var(--vc-ink);
+  background: var(--vc-bg);
+}
+
+.button.primary {
+  background: var(--vc-brand);
+  border-color: var(--vc-brand);
+}
+.button.primary:active:not(:disabled) {
+  background: var(--vc-brand-press);
+}
+
+/* Segmented control: meeting tabs */
+.meeting-tabs {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.meeting-tablist {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--vc-radius-m);
+  background: var(--vc-surface-2);
+}
+.meeting-tablist [role="tab"] {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--vc-ink-2);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.meeting-tablist [aria-selected="true"] {
+  background: var(--vc-surface);
+  color: var(--vc-ink);
+  box-shadow: 0 1px 3px rgb(29 53 48 / 14%);
+}
+.tab-count {
+  min-width: 22px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgb(29 53 48 / 8%);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+.meeting-tabpanel {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+.meeting-tabpanel[hidden] {
+  display: none;
+}
+
+/* Own participation: its own card; docked above the bottom bar on phones */
+.participation-dock .participation-card {
+  margin-top: 0;
+  border: 1px solid var(--vc-line);
+  border-radius: var(--radius);
+  background: var(--vc-surface);
+}
+
+/* Calendar: rare actions behind one menu */
+.agenda-more {
+  flex: 0 0 auto;
+}
+.agenda-more[open] {
+  flex: 1 0 100%;
+  order: 10;
+}
+.agenda-more > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--vc-line-strong);
+  border-radius: var(--vc-radius-m);
+  color: var(--vc-ink);
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+.agenda-more > summary::-webkit-details-marker {
+  display: none;
+}
+.agenda-more[open] > summary {
+  background: var(--vc-brand-tint);
+  border-color: var(--vc-brand);
+}
+.agenda-more-content {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+}
+.agenda-more-content :is(.agenda-calendar, .agenda-admin-actions) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* Ranking: one compact row per player */
+.ranking-points small {
+  display: inline;
+  margin-left: 4px;
+}
+
+/* Team settlements: names never break mid-word */
+.settlement-summary-table :is(th, td):first-child,
+.settlement-summary-table a {
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: manual;
+}
+.settlement-summary-table :is(th, td):first-child {
+  min-width: 9rem;
+}
+
+@media (max-width: 43.75em) {
+  .topbar {
+    min-height: 56px;
+    padding: 6px 16px;
+  }
+  .mobile-brand .brand {
+    font-size: 1.25rem;
+  }
+  .mobile-brand .brand svg {
+    width: 26px;
+    height: 26px;
+  }
+  .content {
+    padding: 12px 16px calc(var(--vc-nav-height) + 32px);
+  }
+  h1 {
+    font-size: 1.625rem;
+  }
+  .page-heading {
+    margin-bottom: 12px;
+  }
+  .page-heading p {
+    font-size: 0.875rem;
+  }
+  .main-column {
+    gap: 16px;
+  }
+  .card {
+    padding: 18px 16px;
+  }
+  .calendar-card {
+    padding: 18px 6px;
+  }
+
+  /* Admin/player switch: one slim row */
+  .view-mode-bar {
+    gap: 6px;
+    margin-bottom: 12px;
+    font-size: 0.8125rem;
+  }
+  .view-mode-bar .button.small {
+    padding: 6px 12px;
+  }
+
+  /* Meeting switcher: two compact buttons, hint only for screen readers */
+  .meeting-navigation {
+    margin-bottom: 8px;
+  }
+  .meeting-navigation .button {
+    padding: 6px 12px;
+    font-size: 0.9375rem;
+  }
+  .meeting-swipe-hint {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  /* Meeting summary: short green card instead of the tall hero */
+  .hero {
+    min-height: 0;
+    grid-template-columns: 1fr;
+  }
+  .court-illustration {
+    display: none;
+  }
+  .hero-copy {
+    padding: 16px 18px 14px;
+  }
+  .eyebrow {
+    font-size: 0.75rem;
+    letter-spacing: 0.06em;
+  }
+  .hero h2 {
+    font-size: 1.625rem;
+    margin: 6px 0 8px;
+    letter-spacing: -0.6px;
+  }
+  .hero p {
+    margin-top: 4px;
+    font-size: 0.9375rem;
+  }
+  .meeting-meta {
+    padding: 10px 18px;
+  }
+  .meeting-calendar {
+    padding: 0 18px 14px;
+  }
+
+  /* Own participation docked above the bottom navigation */
+  .main-column > .participation-dock {
+    order: 99;
+    position: sticky;
+    bottom: calc(var(--vc-nav-height) + 8px);
+    z-index: 15;
+  }
+  .participation-dock .participation-card {
+    padding: 12px 14px;
+    border-radius: var(--vc-radius-l);
+    box-shadow: var(--vc-shadow-dock);
+    max-height: calc(100dvh - var(--vc-nav-height) - 96px);
+    overflow-y: auto;
+  }
+  .participation-dock .participation-title {
+    margin-bottom: 6px;
+    gap: 10px;
+  }
+  .participation-dock .participation-title .empty-icon {
+    display: none;
+  }
+  .participation-dock .participation-title h3 {
+    font-size: 1rem;
+    line-height: 1.35;
+  }
+  .participation-dock .participation-title p {
+    margin-top: 2px;
+    font-size: 0.8125rem;
+  }
+  .participation-dock .participation-actions {
+    margin: 8px 0 0;
+    gap: 8px;
+  }
+  .participation-dock .participation-actions .button {
+    flex: 1 1 140px;
+  }
+  .participation-dock .participation-deadline {
+    margin-top: 6px;
+    font-size: 0.8125rem;
+    line-height: 1.4;
+  }
+
+  .meeting-tablist [role="tab"] {
+    font-size: 0.875rem;
+    padding: 6px 4px;
+  }
+
+  /* Rosters and attendance: one line per person */
+  .meeting-roster li {
+    padding: 10px 0;
+  }
+  .attendance-list > li {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    padding: 10px 0;
+  }
+  .attendance-name {
+    flex: 1 1 140px;
+  }
+  .attendance-name strong {
+    font-size: 1rem;
+  }
+  .attendance-controls .button {
+    padding: 6px 10px;
+  }
+
+  /* Calendar rows */
+  .agenda-card {
+    padding: 14px;
+    gap: 10px;
+  }
+  .agenda-copy h3 {
+    font-size: 0.9375rem;
+    margin: 6px 0 4px;
+  }
+  .agenda-copy p {
+    margin: 2px 0;
+  }
+  .agenda-copy > small {
+    margin-top: 4px;
+  }
+  .agenda-more:not([open]) > summary {
+    width: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+  .agenda-more:not([open]) > summary > span:not(.sr-only) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .meeting-calendar .button {
+    min-height: 44px;
+    padding: 8px 14px;
+    font-size: 0.9375rem;
+  }
+
+  /* Ranking rows */
+  .ranking-list {
+    margin: 8px 0;
+  }
+  .ranking-list > li {
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+    gap: 10px;
+    padding: 10px 0;
+  }
+  .ranking-list a strong {
+    font-size: 1rem;
+  }
+  .ranking-list small {
+    margin-top: 2px;
+  }
+}
+
+/* Attendance on phones: name and two square toggles in one row */
+@media (max-width: 30em) {
+  .attendance-list > li {
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: nowrap;
+  }
+  .attendance-controls {
+    width: auto;
+  }
+  .attendance-controls .button {
+    flex: 0 0 48px;
+    width: 48px;
+    min-height: 48px;
+    padding: 0;
+  }
+  .attendance-controls [aria-pressed="true"]:first-child {
+    background: var(--vc-brand);
+    border-color: var(--vc-brand);
+    color: #fff;
+  }
+  .attendance-controls [aria-pressed="true"]:last-child {
+    background: var(--vc-danger);
+    border-color: var(--vc-danger);
+    color: #fff;
+  }
+  .attendance-choice {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .meeting-tablist {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .meeting-tablist [role="tab"] {
+    flex: 1 0 auto;
+    padding: 6px 10px;
+    gap: 4px;
+  }
+  .tab-count {
+    min-width: 0;
+    padding: 0 5px;
+  }
+}
+
+/* Docked participation: collapses to one line once the player has decided */
+.participation-toggle {
+  display: none;
+}
+@media (max-width: 43.75em) {
+  .participation-dock .participation-toggle {
+    display: inline-flex;
+    flex-shrink: 0;
+    margin-left: auto;
+  }
+  .participation-dock .participation-title > div {
+    min-width: 0;
+  }
+  .participation-dock .is-collapsed > :not(.participation-title) {
+    display: none;
+  }
+  .participation-dock .is-collapsed .participation-title {
+    margin-bottom: 0;
+  }
+  .participation-dock .is-collapsed .participation-title p {
+    display: none;
+  }
+  .participation-dock .is-collapsed {
+    padding-block: 8px;
+  }
+}

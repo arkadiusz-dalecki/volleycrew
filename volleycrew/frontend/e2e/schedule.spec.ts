@@ -1,5 +1,6 @@
 import { expect, test } from "./fixtures";
 import { adminLogin } from "./auth-helpers";
+import { openAgendaMenu } from "./ui-helpers";
 
 test("single exception, schedule preview, reconfirmation, stale organizer tab and cancellation", async ({
   page,
@@ -195,7 +196,10 @@ test("calendar organizer adds a single meeting and a bounded weekly series", asy
     .getByLabel("Data spotkania", { exact: true })
     .fill(friday.toISOString().slice(0, 10));
   await page.getByLabel("Godzina spotkania", { exact: true }).fill("17:00");
+  await expect(page.getByLabel("Maksymalna liczba osób")).toHaveValue("14");
+  await page.getByLabel("Maksymalna liczba osób").fill("10");
   await page.getByRole("button", { name: "Pokaż podgląd spotkania" }).click();
+  await expect(page.getByText(/· do 10 osób\. Pozostałe/)).toBeVisible();
   await page
     .getByRole("button", { name: "Zatwierdź dodanie spotkania" })
     .click();
@@ -207,12 +211,13 @@ test("calendar organizer adds a single meeting and a bounded weekly series", asy
     .fill(end.toISOString().slice(0, 10));
   await page.getByLabel("Dzień tygodnia").selectOption("1");
   await page.getByLabel("Godzina rozpoczęcia", { exact: true }).fill("17:00");
+  await page.getByLabel("Maksymalna liczba osób").fill("12");
   await page
     .getByRole("button", { name: "Pokaż podgląd harmonogramu" })
     .click();
   await expect(
     page.getByRole("region", { name: "Podgląd harmonogramu" }),
-  ).toBeVisible();
+  ).toContainText("do 12 osób");
   await page.getByRole("button", { name: "Zatwierdź harmonogram" }).click();
   await expect(page.getByText(/^Harmonogram zapisany\./)).toBeVisible();
   await page.screenshot({
@@ -253,6 +258,7 @@ test("organizer changes and cancels a generated slot directly on its calendar ca
   const month = `${year}-06`;
   await page.goto(`/calendar?month=${month}`);
   const first = page.locator(".agenda-card").first();
+  await openAgendaMenu(first);
   await expect(
     first.getByRole("button", { name: "Edytuj to spotkanie", exact: true }),
   ).toBeVisible();
@@ -275,7 +281,12 @@ test("organizer changes and cancels a generated slot directly on its calendar ca
   const movedDate = moved.toISOString().slice(0, 10);
   await first.getByLabel("Nowa data spotkania").fill(movedDate);
   await first.getByLabel("Nowa godzina", { exact: true }).fill("19:00");
+  await expect(first.getByLabel("Maksymalna liczba osób")).toHaveValue("14");
+  await first.getByLabel("Maksymalna liczba osób").fill("12");
   await first.getByRole("button", { name: "Pokaż podgląd zmian" }).click();
+  await expect(
+    page.getByRole("dialog", { name: "Zapisać zmiany spotkania?" }),
+  ).toContainText("do 12 osób");
   await page.getByRole("button", { name: "Zapisz zmiany spotkania" }).click();
   await expect(page.getByText(/^Termin zmieniony\./)).toBeVisible();
   await expect(first.locator(".agenda-date > span")).toHaveText(
@@ -292,12 +303,14 @@ test("organizer changes and cancels a generated slot directly on its calendar ca
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
+  await openAgendaMenu(first);
   await first.getByRole("button", { name: "Odwołaj", exact: true }).click();
   await expect(
     page.getByRole("dialog", { name: "Odwołać spotkanie?" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Anuluj zmianę" }).click();
   await expect(first.getByText("Zaplanowane", { exact: true })).toBeVisible();
+  await openAgendaMenu(first);
   await first.getByRole("button", { name: "Odwołaj", exact: true }).click();
   await page.getByRole("button", { name: "Potwierdzam odwołanie" }).click();
   await expect(first.getByText("Odwołane", { exact: true })).toBeVisible();
