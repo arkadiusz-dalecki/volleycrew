@@ -53,3 +53,16 @@ export async function openAllAgendaMenus(
       menus.forEach((menu) => ((menu as HTMLDetailsElement).open = true)),
     );
 }
+
+/** On phones the own participation card collapses after a decision. */
+export async function expandParticipation(
+  page: import("@playwright/test").Page,
+) {
+  const card = page.getByRole("region", { name: "Twój udział" });
+  await card
+    .getByRole("button", { name: /^(Opcje|Rezygnuję|Potwierdzam obecność)$/ })
+    .first()
+    .waitFor();
+  const toggle = card.getByRole("button", { name: "Opcje", exact: true });
+  if (await toggle.isVisible()) await toggle.click();
+}

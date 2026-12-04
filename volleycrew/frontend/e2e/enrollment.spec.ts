@@ -1,6 +1,7 @@
 import { expect, test } from "./fixtures";
 import { adminLogin } from "./auth-helpers";
 import { dateLabel } from "../src/features/meetings/dates";
+import { expandParticipation } from "./ui-helpers";
 
 test("distant signup, reserve, organizer proposal and explicit acceptance on another device", async ({
   page,
@@ -71,6 +72,7 @@ test("distant signup, reserve, organizer proposal and explicit acceptance on ano
   }
   const organizer = await admin.newPage();
   await organizer.goto(`/meetings/${id}`);
+  await expandParticipation(organizer);
   await organizer
     .getByRole("button", { name: "Rezygnuję", exact: true })
     .click();

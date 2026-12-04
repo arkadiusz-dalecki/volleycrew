@@ -422,3 +422,27 @@
     padding: 0 5px;
   }
 }
+
+/* Docked participation: collapses to one line once the player has decided */
+.participation-toggle {
+  display: none;
+}
+@media (max-width: 43.75em) {
+  .participation-dock .participation-toggle {
+    display: inline-flex;
+    flex-shrink: 0;
+    margin-left: auto;
+  }
+  .participation-dock .participation-title > div {
+    min-width: 0;
+  }
+  .participation-dock .is-collapsed > :not(.participation-title) {
+    display: none;
+  }
+  .participation-dock .is-collapsed .participation-title {
+    margin-bottom: 0;
+  }
+  .participation-dock .is-collapsed {
+    padding-block: 8px;
+  }
+}

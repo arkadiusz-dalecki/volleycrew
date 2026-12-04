@@ -1,7 +1,14 @@
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Clock3, UserPlus, X } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Clock3,
+  UserPlus,
+  X,
+} from "lucide-react";
 import { api, message, unwrap } from "../../lib/api/client";
 import type { components } from "../../lib/api/schema";
 import { dateLabel, hour } from "./dates";
@@ -24,6 +31,7 @@ export function ParticipationCard({ meeting }: { meeting: Meeting }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [confirm, setConfirm] = useState(false);
+  const [expandedFor, setExpandedFor] = useState<string | null>(null);
   const pending = useRef<{
     declaration: "going" | "not-going";
     key: string;
@@ -130,8 +138,24 @@ export function ParticipationCard({ meeting }: { meeting: Meeting }) {
             : state.allocation === "reserved"
               ? "Miejsce czeka na propozycję organizatora"
               : `Jesteś na rezerwie · miejsce ${state.position ?? "—"}`;
+  // After a decision the docked card on phones shrinks to one status line;
+  // states that still need an answer (offer, new term) always stay open.
+  const settled =
+    !!state &&
+    !confirm &&
+    !busy &&
+    !error &&
+    (state.declaration === "not-going" ||
+      state.declaration === "withdrawn" ||
+      (allocated &&
+        !state.needs_reconfirmation &&
+        state.offer?.state !== "pending"));
+  const collapsed = settled && expandedFor !== label;
   return (
-    <section className="participation-card" aria-label="Twój udział">
+    <section
+      className={`participation-card${settled ? " is-collapsible" : ""}${collapsed ? " is-collapsed" : ""}`}
+      aria-label="Twój udział"
+    >
       <div className="participation-title">
         <span className="empty-icon">
           {state?.allocation === "seat" ? (
@@ -150,6 +174,21 @@ export function ParticipationCard({ meeting }: { meeting: Meeting }) {
             zarezerwowanych · limit {meeting.capacity}
           </p>
         </div>
+        {settled && (
+          <button
+            type="button"
+            className="button small participation-toggle"
+            aria-expanded={!collapsed}
+            onClick={() => setExpandedFor(collapsed ? label : null)}
+          >
+            {collapsed ? (
+              <ChevronUp size={18} aria-hidden="true" />
+            ) : (
+              <ChevronDown size={18} aria-hidden="true" />
+            )}
+            {collapsed ? "Opcje" : "Zwiń"}
+          </button>
+        )}
       </div>
       {own.isPending && meeting.persisted ? (
         <p role="status">Sprawdzamy Twój zapis…</p>
