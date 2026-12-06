@@ -374,7 +374,15 @@ function RecipientCard({ recipient }: { recipient?: Recipient | null }) {
           <div>
             <dt>Revolut</dt>
             <dd className="settlement-method-link">
-              {recipient.revolut_link.replace(/^https?:\/\//, "")}
+              <a
+                href={recipient.revolut_link}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {recipient.revolut_link.replace(/^https?:\/\//, "")}
+                <ExternalLink size={14} aria-hidden="true" />
+                <span className="sr-only">(otwiera się w nowej karcie)</span>
+              </a>
             </dd>
           </div>
         )}
