@@ -617,6 +617,22 @@ test.describe("meeting settlements", () => {
         );
       });
       expect(gap).toBeGreaterThan(16);
+      if (info.project.name !== "desktop") {
+        // The phone bottom sheet closes by dragging its handle down.
+        const handle = await dialog.locator(".sheet-drag-area").boundingBox();
+        const x = handle!.x + handle!.width / 2;
+        await member.mouse.move(x, handle!.y + 8);
+        await member.mouse.down();
+        await member.mouse.move(x, handle!.y + 200, { steps: 6 });
+        await member.mouse.up();
+        const closePrompt = member.getByRole("dialog", {
+          name: "Zamknąć bez zgłoszenia?",
+        });
+        await closePrompt
+          .getByRole("button", { name: "Wróć do płatności" })
+          .click();
+        await expect(dialog).toBeVisible();
+      }
       await expect(revolut).toHaveAttribute(
         "href",
         "https://revolut.me/volleycrew-test",

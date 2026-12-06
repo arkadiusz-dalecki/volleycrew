@@ -214,118 +214,124 @@ function PlayerAccount({ account }: { account: MyAccount }) {
     payment.chosen.length > 0 &&
     payment.chosen.length < payment.available.length;
   return (
-    <>
-      <section className="settlement-hero" aria-label="Moje saldo">
-        <dl className="settlement-hero-totals">
-          <div className="settlement-hero-due">
-            <dt>{account.due > 0 ? "Do zapłaty" : "Saldo"}</dt>
-            <dd>{money(account.due)}</dd>
-          </div>
-          <div
-            className="settlement-hero-chip"
-            hidden={account.pending === 0 || undefined}
-          >
-            <dt>Czeka na potwierdzenie</dt>
-            <dd>{money(account.pending)}</dd>
-          </div>
-          {account.credit > 0 && (
-            <div className="settlement-hero-chip">
-              <dt>Nadpłata</dt>
-              <dd>{money(account.credit)}</dd>
+    <div className="settlement-layout">
+      <div className="settlement-main">
+        <section className="settlement-hero" aria-label="Moje saldo">
+          <dl className="settlement-hero-totals">
+            <div className="settlement-hero-due">
+              <dt>{account.due > 0 ? "Do zapłaty" : "Saldo"}</dt>
+              <dd>{money(account.due)}</dd>
             </div>
-          )}
-        </dl>
-        {account.due > 0 ? (
-          <p className="settlement-hero-meta">
-            {meetings(due.length)}
-            {account.oldest_due_at && (
-              <> · najstarsze od {shortDay(account.oldest_due_at)}</>
+            <div
+              className="settlement-hero-chip"
+              hidden={account.pending === 0 || undefined}
+            >
+              <dt>Czeka na potwierdzenie</dt>
+              <dd>{money(account.pending)}</dd>
+            </div>
+            {account.credit > 0 && (
+              <div className="settlement-hero-chip">
+                <dt>Nadpłata</dt>
+                <dd>{money(account.credit)}</dd>
+              </div>
             )}
-          </p>
-        ) : (
-          <p className="settlement-hero-meta settlement-hero-done">
-            <CircleCheck size={18} aria-hidden="true" />
-            {account.pending > 0
-              ? "Wpłata czeka na potwierdzenie organizatora."
-              : "Wszystko rozliczone. Dzięki!"}
-          </p>
-        )}
-        {account.reminder && (
-          <p className="settlement-reminder-chip">
-            Zaległość wymaga rozliczenia.
-          </p>
-        )}
-        {payment.available.length > 0 && (
-          <button
-            type="button"
-            className="button settlement-pay-all"
-            disabled={payment.submit.isPending}
-            onClickCapture={(event) => event.currentTarget.focus()}
-            onClick={payment.payAll}
-          >
-            Zapłać wszystko · {money(account.due)}
-          </button>
-        )}
-      </section>
-
-      {due.length > 0 && (
-        <section className="settlement-panel" aria-labelledby="charges-due">
-          <div className="settlement-panel-head">
-            <h2 id="charges-due">Do zapłaty</h2>
-            {due.length > 1 && <small>zaznacz, by zapłacić część</small>}
-          </div>
-          <ChargeList
-            label="Opłaty za spotkania"
-            charges={due}
-            selected={payment.selected}
-            disabled={payment.submit.isPending}
-            onToggle={payment.toggle}
-          />
+          </dl>
+          {account.due > 0 ? (
+            <p className="settlement-hero-meta">
+              {meetings(due.length)}
+              {account.oldest_due_at && (
+                <> · najstarsze od {shortDay(account.oldest_due_at)}</>
+              )}
+            </p>
+          ) : (
+            <p className="settlement-hero-meta settlement-hero-done">
+              <CircleCheck size={18} aria-hidden="true" />
+              {account.pending > 0
+                ? "Wpłata czeka na potwierdzenie organizatora."
+                : "Wszystko rozliczone. Dzięki!"}
+            </p>
+          )}
+          {account.reminder && (
+            <p className="settlement-reminder-chip">
+              Zaległość wymaga rozliczenia.
+            </p>
+          )}
+          {payment.available.length > 0 && (
+            <button
+              type="button"
+              className="button settlement-pay-all"
+              disabled={payment.submit.isPending}
+              onClickCapture={(event) => event.currentTarget.focus()}
+              onClick={payment.payAll}
+            >
+              Zapłać wszystko · {money(account.due)}
+            </button>
+          )}
         </section>
-      )}
 
-      {partial && (
-        <div className="settlement-dock">
-          <p>
-            <span>Wybrane: {meetings(payment.chosen.length)}</span>
-            <strong>{money(payment.amount)}</strong>
-          </p>
-          <button
-            type="button"
-            className="button primary"
-            disabled={payment.submit.isPending}
-            onClickCapture={(event) => event.currentTarget.focus()}
-            onClick={payment.openPayment}
-          >
-            Zapłać wybrane
-          </button>
-        </div>
-      )}
+        {due.length > 0 && (
+          <section className="settlement-panel" aria-labelledby="charges-due">
+            <div className="settlement-panel-head">
+              <h2 id="charges-due">Do zapłaty</h2>
+              {due.length > 1 && <small>zaznacz, by zapłacić część</small>}
+            </div>
+            <ChargeList
+              label="Opłaty za spotkania"
+              charges={due}
+              selected={payment.selected}
+              disabled={payment.submit.isPending}
+              onToggle={payment.toggle}
+            />
+          </section>
+        )}
 
-      <p role="status" className="form-notice settlement-notice">
-        {payment.notice}
-      </p>
-
-      {account.reports.length > 0 && (
-        <section className="settlement-panel" aria-labelledby="payment-history">
-          <div className="settlement-panel-head">
-            <h2 id="payment-history">Historia wpłat</h2>
+        {partial && (
+          <div className="settlement-dock">
+            <p>
+              <span>Wybrane: {meetings(payment.chosen.length)}</span>
+              <strong>{money(payment.amount)}</strong>
+            </p>
+            <button
+              type="button"
+              className="button primary"
+              disabled={payment.submit.isPending}
+              onClickCapture={(event) => event.currentTarget.focus()}
+              onClick={payment.openPayment}
+            >
+              Zapłać wybrane
+            </button>
           </div>
-          <ReportList reports={account.reports} charges={account.charges} />
-        </section>
-      )}
+        )}
 
-      {settled.length > 0 && (
-        <details className="settlement-panel settlement-settled">
-          <summary>
-            <span>Rozliczone spotkania</span>
-            <span className="settlement-count">{settled.length}</span>
-            <ChevronDown size={18} aria-hidden="true" />
-          </summary>
-          <ChargeList label="Rozliczone spotkania" charges={settled} />
-        </details>
-      )}
+        <p role="status" className="form-notice settlement-notice">
+          {payment.notice}
+        </p>
+      </div>
+      <aside className="settlement-side">
+        <RecipientCard recipient={account.recipient} />
+        {account.reports.length > 0 && (
+          <section
+            className="settlement-panel"
+            aria-labelledby="payment-history"
+          >
+            <div className="settlement-panel-head">
+              <h2 id="payment-history">Historia wpłat</h2>
+            </div>
+            <ReportList reports={account.reports} charges={account.charges} />
+          </section>
+        )}
 
+        {settled.length > 0 && (
+          <details className="settlement-panel settlement-settled">
+            <summary>
+              <span>Rozliczone spotkania</span>
+              <span className="settlement-count">{settled.length}</span>
+              <ChevronDown size={18} aria-hidden="true" />
+            </summary>
+            <ChargeList label="Rozliczone spotkania" charges={settled} />
+          </details>
+        )}
+      </aside>
       {payment.open && (
         <SettlementPaymentDialog
           amount={payment.amount}
@@ -340,7 +346,44 @@ function PlayerAccount({ account }: { account: MyAccount }) {
           onClose={payment.close}
         />
       )}
-    </>
+    </div>
+  );
+}
+
+function RecipientCard({ recipient }: { recipient?: Recipient | null }) {
+  if (!recipient || (!recipient.blik_phone && !recipient.revolut_link))
+    return null;
+  return (
+    <section
+      className="settlement-panel settlement-recipient"
+      aria-labelledby="payment-recipient"
+    >
+      <h2 id="payment-recipient">Dane do przelewu</h2>
+      <dl>
+        <div>
+          <dt>Odbiorca</dt>
+          <dd>{recipient.name}</dd>
+        </div>
+        {recipient.blik_phone && (
+          <div>
+            <dt>BLIK na telefon</dt>
+            <dd className="settlement-method-value">{recipient.blik_phone}</dd>
+          </div>
+        )}
+        {recipient.revolut_link && (
+          <div>
+            <dt>Revolut</dt>
+            <dd className="settlement-method-link">
+              {recipient.revolut_link.replace(/^https?:\/\//, "")}
+            </dd>
+          </div>
+        )}
+      </dl>
+      <p className="settlement-meta">
+        Po przelewie zgłoś wpłatę przyciskiem „Zapłać”, a organizator ją
+        potwierdzi.
+      </p>
+    </section>
   );
 }
 
@@ -555,47 +598,51 @@ export function AdminSettlementsPage() {
         <p className="settlement-empty">Brak opłat i wpłat do rozliczenia.</p>
       )}
       {!!accounts?.length && (
-        <>
-          <TeamTotals accounts={accounts} />
-          <PendingInbox accounts={accounts} onNotice={setNotice} />
-          <p role="status" className="form-notice settlement-notice">
-            {notice}
-          </p>
-          <div
-            className="settlement-filter"
-            role="group"
-            aria-label="Pokaż osoby"
-          >
-            <button
-              type="button"
-              aria-pressed={filter === "open"}
-              onClick={() => setFilter("open")}
-            >
-              Do rozliczenia <span className="tab-count">{open?.length}</span>
-            </button>
-            <button
-              type="button"
-              aria-pressed={filter === "all"}
-              onClick={() => setFilter("all")}
-            >
-              Wszyscy <span className="tab-count">{accounts.length}</span>
-            </button>
-          </div>
-          {shown?.length === 0 ? (
-            <p className="settlement-panel settlement-empty">
-              <CircleCheck size={20} aria-hidden="true" /> Wszyscy rozliczeni.
+        <div className="settlement-layout settlement-layout-admin">
+          <aside className="settlement-side">
+            <TeamTotals accounts={accounts} />
+          </aside>
+          <div className="settlement-main">
+            <PendingInbox accounts={accounts} onNotice={setNotice} />
+            <p role="status" className="form-notice settlement-notice">
+              {notice}
             </p>
-          ) : (
-            <ul
-              className="settlement-panel settlement-people"
-              aria-label="Osoby"
+            <div
+              className="settlement-filter"
+              role="group"
+              aria-label="Pokaż osoby"
             >
-              {shown?.map((account) => (
-                <PersonRow key={account.player_id} account={account} />
-              ))}
-            </ul>
-          )}
-        </>
+              <button
+                type="button"
+                aria-pressed={filter === "open"}
+                onClick={() => setFilter("open")}
+              >
+                Do rozliczenia <span className="tab-count">{open?.length}</span>
+              </button>
+              <button
+                type="button"
+                aria-pressed={filter === "all"}
+                onClick={() => setFilter("all")}
+              >
+                Wszyscy <span className="tab-count">{accounts.length}</span>
+              </button>
+            </div>
+            {shown?.length === 0 ? (
+              <p className="settlement-panel settlement-empty">
+                <CircleCheck size={20} aria-hidden="true" /> Wszyscy rozliczeni.
+              </p>
+            ) : (
+              <ul
+                className="settlement-panel settlement-people"
+                aria-label="Osoby"
+              >
+                {shown?.map((account) => (
+                  <PersonRow key={account.player_id} account={account} />
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
       )}
     </div>
   );
@@ -979,6 +1026,7 @@ function SettlementPaymentDialog({
   return (
     <ConfirmDialog
       className="settlement-sheet"
+      sheet
       title={
         confirmClose
           ? "Zamknąć bez zgłoszenia?"

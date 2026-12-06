@@ -6,8 +6,63 @@
 .settlements-page {
   display: grid;
   gap: 16px;
-  max-width: 760px;
+  max-width: 1180px;
   min-width: 0;
+}
+.settlement-layout,
+.settlement-main,
+.settlement-side {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  min-width: 0;
+}
+.settlement-recipient {
+  display: none;
+}
+@media (min-width: 64em) {
+  .settlement-layout {
+    grid-template-columns: minmax(0, 1.55fr) minmax(280px, 1fr);
+    align-items: start;
+    gap: 24px;
+  }
+  .settlement-layout-admin {
+    grid-template-columns: minmax(0, 1.8fr) minmax(240px, 1fr);
+  }
+  .settlement-layout-admin > .settlement-side {
+    order: 2;
+  }
+  .settlement-layout-admin > .settlement-side {
+    position: sticky;
+    top: 24px;
+  }
+  .settlement-layout-admin .settlement-stats {
+    grid-template-columns: 1fr;
+  }
+  .settlement-layout-admin .settlement-stats dd {
+    font-size: 1.5rem;
+  }
+  .settlement-recipient {
+    display: grid;
+    gap: 10px;
+  }
+}
+.settlement-recipient dl {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+.settlement-recipient dt {
+  color: var(--vc-ink-3);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.settlement-recipient dd {
+  margin: 2px 0 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
 }
 .settlements-page .page-heading {
   margin-bottom: 0;
@@ -454,8 +509,8 @@ button.settlement-charge {
   color: var(--vc-ink);
   box-shadow: 0 1px 3px rgb(29 53 48 / 14%);
 }
-.settlement-people {
-  padding-block: 4px;
+.settlement-panel.settlement-people {
+  padding: 4px 16px;
 }
 .settlement-avatar {
   flex: none;
@@ -708,8 +763,20 @@ button.settlement-charge {
     border-bottom: 0;
     max-height: 92dvh;
   }
-  .confirm-dialog.settlement-sheet::before {
-    content: "";
+  .confirm-dialog.settlement-sheet {
+    transition: transform 0.2s ease;
+  }
+  .confirm-dialog.settlement-sheet[data-dragging] {
+    transition: none;
+  }
+  .sheet-drag-area {
+    margin: -12px -18px 0;
+    padding: 12px 18px 4px;
+    touch-action: none;
+    cursor: grab;
+    user-select: none;
+  }
+  .sheet-handle {
     display: block;
     width: 40px;
     height: 5px;
@@ -735,7 +802,14 @@ button.settlement-charge {
   }
 }
 
+@media (min-width: 43.76em) {
+  .sheet-handle {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .confirm-dialog.settlement-sheet,
   .settlement-chevron,
   .settlement-settled > summary svg {
     transition: none;
