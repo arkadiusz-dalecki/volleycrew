@@ -569,6 +569,9 @@ button.settlement-charge {
 }
 
 /* Payment sheet */
+.sheet-grabber {
+  display: none;
+}
 .settlement-payment-panel {
   display: grid;
   gap: 14px;
@@ -708,8 +711,18 @@ button.settlement-charge {
     border-bottom: 0;
     max-height: 92dvh;
   }
-  .confirm-dialog.settlement-sheet::before {
-    content: "";
+  .confirm-dialog.settlement-sheet {
+    transition: transform 0.2s ease-out;
+  }
+  /* Grab handle + title: drag down to close the sheet */
+  .sheet-drag-zone {
+    margin: -12px -18px 0;
+    padding: 12px 18px 0;
+    touch-action: none;
+    cursor: grab;
+    user-select: none;
+  }
+  .sheet-grabber {
     display: block;
     width: 40px;
     height: 5px;
@@ -736,6 +749,7 @@ button.settlement-charge {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .confirm-dialog.settlement-sheet,
   .settlement-chevron,
   .settlement-settled > summary svg {
     transition: none;

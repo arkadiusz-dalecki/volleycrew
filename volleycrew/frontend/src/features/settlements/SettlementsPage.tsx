@@ -979,6 +979,7 @@ function SettlementPaymentDialog({
   return (
     <ConfirmDialog
       className="settlement-sheet"
+      sheet
       title={
         confirmClose
           ? "Zamknąć bez zgłoszenia?"

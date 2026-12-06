@@ -3,6 +3,7 @@
 ## 0.3.10
 
 - Redesign „Rozliczenia” for phones: a balance card with the amount due and one „Zapłać wszystko” button, charges as rows with a date badge, a docked „Zapłać wybrane” bar for partial payments, a bottom-sheet payment step with BLIK copy, Revolut and three short steps, and payment history with colored statuses. Settled meetings are collapsed.
+- On phones the payment sheet closes when its grab handle or title is dragged down; a short drag snaps back. A player still sees the „Zamknąć bez zgłoszenia?” step, as with „Zamknij”.
 - Redesign „Rozliczenia ekipy”: totals for amounts awaiting confirmation, outstanding and paid; a „Nowe wpłaty” list on top with confirm/reject actions; and a person list (to settle / everyone) that expands into charges, „Zapisz wpłatę” and history.
 - Mark the „Rozliczenia” navigation item in red when a settlement reminder is due (over 100 zł or older than 30 days), and show a compact reminder strip on phones.
 - After confirming attendance or accepting a seat with an overdue balance, show a „Masz zaległe rozliczenia” notice that the player acknowledges with „OK, rozumiem”. The signup is not blocked.
