@@ -64,14 +64,29 @@ const pln = (grosz: number) =>
     currency: "PLN",
   }).format(grosz / 100);
 
-function card(page: Page, owner: string) {
+function person(page: Page, name: string) {
+  return page.locator(".settlement-person").filter({
+    has: page.getByRole("heading", { name, exact: true }),
+  });
+}
+
+async function openPerson(page: Page, name: string) {
+  const toggle = person(page, name).getByRole("button", { name });
+  if ((await toggle.getAttribute("aria-expanded")) !== "true")
+    await toggle.click();
+  return person(page, name);
+}
+
+function inboxItem(page: Page, name: string) {
   return page
-    .locator(".settlement-card")
-    .filter({ has: page.getByRole("heading", { name: owner, exact: true }) });
+    .getByRole("region", { name: "Nowe wpłaty", exact: true })
+    .getByRole("listitem", { name, exact: true });
 }
 
 async function balances(page: Page, owner: string, amounts: number[]) {
-  await expect(card(page, owner).locator("dd")).toHaveText(amounts.map(pln));
+  await expect(
+    page.getByRole("region", { name: owner, exact: true }).locator("dd"),
+  ).toHaveText(amounts.map(pln));
 }
 
 async function picked(page: Page, ...ids: string[]) {
@@ -114,7 +129,7 @@ async function pay(page: Page, ...ids: string[]) {
     (await page.locator("button[data-charge-id]").count()) === ids.length;
   await page
     .getByRole("button", {
-      name: allSelected ? /Zapłać wszystko/ : /Przejdź do płatności/,
+      name: allSelected ? /Zapłać wszystko/ : /Zapłać wybrane/,
     })
     .click();
   const dialog = page.getByRole("dialog", { name: "Płatność", exact: true });
@@ -133,8 +148,7 @@ async function adminReview(
   decision: "paid" | "rejected",
 ) {
   await page.goto("/admin/settlements");
-  const account = card(page, name);
-  await account.getByText("Historia wpłat", { exact: true }).click();
+  const account = inboxItem(page, name);
   if (decision === "paid") {
     await account.getByRole("button", { name: "Potwierdź wpływ" }).click();
   } else {
@@ -144,7 +158,7 @@ async function adminReview(
       .fill("Wpłaty nie ma na rachunku");
     await account.getByRole("button", { name: "Potwierdź odrzucenie" }).click();
   }
-  await expect(account.getByText("Zapisano decyzję o wpłacie.")).toBeVisible();
+  await expect(page.getByText("Zapisano decyzję o wpłacie.")).toBeVisible();
 }
 
 async function seriesRule(context: BrowserContext, date: string) {
@@ -350,25 +364,23 @@ test.describe("meeting settlements", () => {
       const member = await player.newPage();
       await member.goto("/settlements");
       await balances(member, "Moje saldo", [9000, 0]);
-      const table = member.getByRole("table", { name: "Opłaty za spotkania" });
+      const table = member.getByRole("list", { name: "Opłaty za spotkania" });
       await expect(table.getByRole("checkbox")).toHaveCount(0);
       const first = member.locator(
         `button[data-charge-id="${seed.charges[0]}"]`,
       );
-      const firstRow = table.getByRole("row").filter({ has: first });
-      await firstRow
-        .getByRole("cell", { name: pln(4000), exact: true })
-        .click();
+      const firstRow = table.getByRole("listitem").filter({ has: first });
+      await firstRow.getByText(pln(4000), { exact: true }).click();
       await expect(first).toHaveAttribute("aria-pressed", "true");
       await expect(firstRow).toHaveAttribute("data-selected", "true");
 
       const payAll = member.getByRole("button", { name: /Zapłać wszystko/ });
       const paySelected = member.getByRole("button", {
-        name: /Przejdź do płatności/,
+        name: /Zapłać wybrane/,
       });
       await paySelected.click();
       await expect(
-        member.getByRole("dialog").getByText(/Wybrana kwota.*40,00/),
+        member.getByRole("dialog").getByText(/Kwota do przelania.*40,00/),
       ).toBeVisible();
       await member.keyboard.press("Escape");
       await member
@@ -376,14 +388,12 @@ test.describe("meeting settlements", () => {
         .click();
       await expect(paySelected).toBeFocused();
       await payAll.click();
-      await expect(
-        member.locator('.settlement-table tr[data-selected="true"]'),
-      ).toHaveCount(3);
+      await expect(table.locator('li[data-selected="true"]')).toHaveCount(3);
       const payment = member.getByRole("dialog", {
         name: "Płatność",
         exact: true,
       });
-      const total = payment.getByText(/Wybrana kwota.*90,00/);
+      const total = payment.getByText(/Kwota do przelania.*90,00/);
       await expect(total).toBeFocused();
       await member.keyboard.press("Escape");
       const closePrompt = member.getByRole("dialog", {
@@ -418,13 +428,15 @@ test.describe("meeting settlements", () => {
       await expect(payAll).toBeVisible();
       await last.press("Space");
       await expect(last).toHaveAttribute("aria-pressed", "false");
-      await expect(table.locator('tr[data-selected="true"]')).toHaveCount(2);
+      await expect(table.locator('li[data-selected="true"]')).toHaveCount(2);
       await last.press("Space");
-      await expect(table.locator('tr[data-selected="true"]')).toHaveCount(3);
+      await expect(table.locator('li[data-selected="true"]')).toHaveCount(3);
       await expect(paySelected).toHaveCount(0);
       await last.press("Space");
       await paySelected.click();
-      await expect(payment.getByText(/Wybrana kwota.*70,00/)).toBeVisible();
+      await expect(
+        payment.getByText(/Kwota do przelania.*70,00/),
+      ).toBeVisible();
       await payment
         .getByRole("button", { name: "Zgłoś wpłatę", exact: true })
         .click();
@@ -435,78 +447,49 @@ test.describe("meeting settlements", () => {
         page.goto("/admin/settlements"),
         secondTab.goto("/admin/settlements"),
       ]);
-      const summary = page.getByRole("table", {
-        name: "Podsumowanie rozliczeń",
-      });
-      const totalCells = summary.locator("tfoot").getByRole("cell");
-      const summaryRow = summary.getByRole("row", { name: new RegExp(name) });
-      await expect(summaryRow.getByRole("cell")).toHaveText([
+      const totalCells = page.locator(".settlement-stats dd");
+      await expect(totalCells).toHaveCount(3);
+      await expect(inboxItem(page, name)).toBeVisible();
+      const [teamPending, teamDue, teamPaid] = (
+        await totalCells.allTextContents()
+      ).map((value) => Number(value.replace(/[^0-9-]/g, "")));
+      const account = await openPerson(page, name);
+      await expect(
+        account.getByRole("button", { name, exact: true }),
+      ).toHaveAttribute("aria-expanded", "true");
+      await expect(account.locator(".settlement-person-totals dd")).toHaveText([
         pln(2000),
         pln(7000),
         pln(0),
       ]);
-      const [teamDue, teamPending, teamPaid] = (
-        await totalCells.allTextContents()
-      ).map((value) => Number(value.replace(/[^0-9-]/g, "")));
-      const playerDetails = summaryRow.getByRole("link", { name, exact: true });
-      await playerDetails.click();
       await expect(
-        card(page, name).getByRole("heading", { name, exact: true }),
-      ).toBeFocused();
-      await expect(
-        card(page, name).getByRole("table", { name: "Opłaty za spotkania" }),
+        account.getByRole("list", { name: `Opłaty: ${name}` }),
       ).toBeVisible();
-      await expect(card(page, name).locator("details[open]")).toHaveCount(0);
+      await expect(
+        account.getByText(/70,00.*Czeka na potwierdzenie/),
+      ).toBeVisible();
       await Promise.all(
         [page, secondTab].map((admin) =>
-          card(admin, name)
-            .getByText("Historia wpłat", { exact: true })
-            .click(),
-        ),
-      );
-      const pendingReport = card(page, name)
-        .locator(".settlement-list li")
-        .filter({
-          has: page.getByRole("button", { name: "Potwierdź wpływ" }),
-        });
-      await expect(pendingReport).toBeVisible();
-      expect(
-        await pendingReport.evaluate((row) => {
-          const description = row.querySelector(
-            ".settlement-report-description",
-          )!;
-          const actions = row.querySelector(".settlement-review-actions")!;
-          return (
-            actions.getBoundingClientRect().top -
-            description.getBoundingClientRect().bottom
-          );
-        }),
-      ).toBeGreaterThanOrEqual(8);
-      await Promise.all(
-        [page, secondTab].map((admin) =>
-          card(admin, name)
+          inboxItem(admin, name)
             .getByRole("button", { name: "Potwierdź wpływ" })
             .click(),
         ),
       );
-      await expect(summaryRow.getByRole("cell")).toHaveText([
+      await expect(account.locator(".settlement-person-totals dd")).toHaveText([
         pln(2000),
         pln(0),
         pln(7000),
       ]);
       await expect(totalCells).toHaveText([
-        pln(teamDue),
         pln(teamPending - 7000),
+        pln(teamDue),
         pln(teamPaid + 7000),
       ]);
       await member.reload();
       await balances(member, "Moje saldo", [2000, 0]);
-      await expect(member.locator("details[open]")).toHaveCount(0);
-      await member.getByText("Historia wpłat", { exact: true }).click();
       await expect(
         member
-          .locator("details")
-          .filter({ hasText: "Historia wpłat" })
+          .getByRole("region", { name: "Historia wpłat", exact: true })
           .getByText(/70,00.*Opłacone/),
       ).toHaveCount(1);
     } finally {
@@ -532,7 +515,6 @@ test.describe("meeting settlements", () => {
         "rejected",
       );
       await member.reload();
-      await member.getByText("Historia wpłat", { exact: true }).click();
       await expect(member.getByText(/Wpłaty nie ma na rachunku/)).toBeVisible();
       await balances(member, "Moje saldo", [11001, 0]);
       await pay(member, seed.charges[5]);
@@ -611,10 +593,8 @@ test.describe("meeting settlements", () => {
       await settlements.click();
       await expect(settlements).toHaveAttribute("aria-current", "page");
       await expect(
-        member
-          .getByRole("table", { name: "Opłaty za spotkania" })
-          .getByRole("columnheader"),
-      ).toHaveText(["Spotkanie", "Kwota", "Status"]);
+        member.getByRole("list", { name: "Opłaty za spotkania" }),
+      ).toBeVisible();
       const before = await (
         await player.request.get("/api/v1/me/settlements")
       ).json();
@@ -732,11 +712,10 @@ test.describe("meeting settlements", () => {
       await pay(member, seed.charges[3]);
       await balances(member, "Moje saldo", [0, 11001]);
       await page.goto("/admin/settlements");
-      const account = card(page, `Bartek Rozliczenia ${info.project.name}`);
-      await account.getByText("Historia wpłat", { exact: true }).click();
-      const oldReport = account
-        .locator(".settlement-list li")
-        .filter({ hasText: /10,00.*Czeka na potwierdzenie/ });
+      const oldReport = inboxItem(
+        page,
+        `Bartek Rozliczenia ${info.project.name}`,
+      ).filter({ hasText: /(^|[^0-9])10,00\s*zł/ });
       await oldReport
         .getByRole("button", { name: "Odrzuć zgłoszenie" })
         .click();
@@ -746,9 +725,7 @@ test.describe("meeting settlements", () => {
       await oldReport
         .getByRole("button", { name: "Potwierdź odrzucenie" })
         .click();
-      await expect(
-        account.getByText("Zapisano decyzję o wpłacie."),
-      ).toBeVisible();
+      await expect(page.getByText("Zapisano decyzję o wpłacie.")).toBeVisible();
       await member.reload();
       await balances(member, "Moje saldo", [1000, 10001]);
       await expect(reminder).toBeVisible();
@@ -819,6 +796,7 @@ test.describe("meeting settlements", () => {
             charge.meeting_id === seed.correction,
         ),
       ).toMatchObject({ amount: 4000, paid: 5000, due: 0 });
+      await member.getByText("Rozliczone spotkania").click();
       await expect(member.getByText(/Opłacone 50,00/)).toBeVisible();
       await balances(member, "Moje saldo", [0, 0, 1000]);
       await panel.getByText("Korekta kosztu spotkania").click();

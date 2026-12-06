@@ -12,6 +12,7 @@ import {
 import { api, message, unwrap } from "../../lib/api/client";
 import type { components } from "../../lib/api/schema";
 import { dateLabel, hour } from "./dates";
+import { debtNotice } from "../settlements/debtNoticeStore";
 
 type Meeting = components["schemas"]["MeetingDetail"];
 export function ParticipationCard({ meeting }: { meeting: Meeting }) {
@@ -28,6 +29,15 @@ export function ParticipationCard({ meeting }: { meeting: Meeting }) {
       ),
     refetchInterval: 30_000,
   });
+  const settlements = useQuery({
+    queryKey: ["settlements", "mine"],
+    queryFn: async ({ signal }) =>
+      unwrap(await api.GET("/api/v1/me/settlements", { signal })),
+    refetchInterval: 30_000,
+  });
+  function remindAboutDebt() {
+    if (settlements.data?.reminder) debtNotice.show(settlements.data.due);
+  }
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [confirm, setConfirm] = useState(false);
@@ -90,6 +100,7 @@ export function ParticipationCard({ meeting }: { meeting: Meeting }) {
       client.setQueryData(["participation", meeting.id], data.participation);
       client.setQueryData(["meeting", meeting.id], data.meeting);
       setConfirm(false);
+      if (declaration === "going") remindAboutDebt();
       await refresh();
     } catch (e) {
       setError(message(e));
@@ -113,6 +124,7 @@ export function ParticipationCard({ meeting }: { meeting: Meeting }) {
           : await api.POST("/api/v1/offers/{offer_id}/decline", params),
       );
       setConfirm(false);
+      if (action === "accept") remindAboutDebt();
       await refresh();
     } catch (e) {
       setError(message(e));

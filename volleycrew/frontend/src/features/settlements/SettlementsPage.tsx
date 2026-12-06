@@ -1,184 +1,105 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { Check } from "lucide-react";
-import { Link, useHref } from "react-router-dom";
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
+import {
+  Check,
+  ChevronDown,
+  CircleCheck,
+  Copy,
+  ExternalLink,
+} from "lucide-react";
+import { Link } from "react-router-dom";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { useAdminView } from "../auth/ViewMode";
 import { api, message, unwrap } from "../../lib/api/client";
 import type { components } from "../../lib/api/schema";
-import { dateLabel, localDate } from "../meetings/dates";
 import { money } from "./money";
+import {
+  chargeDay,
+  dayNumber,
+  meetings,
+  shortDay,
+  weekdayShort,
+} from "./format";
+import "./settlements.css";
 
-const status = {
-  paid: "Opłacone",
-  pending: "Czeka na potwierdzenie",
-  rejected: "Odrzucone",
-};
 type Account = components["schemas"]["PlayerSettlements"];
+type Charge = Account["charges"][number];
+type Report = Account["reports"][number];
 type Recipient = components["schemas"]["Recipient"];
+type MyAccount = components["schemas"]["MySettlements"];
 type Selection = components["schemas"]["ReportPayment"];
 type Review = components["schemas"]["ReviewPayment"];
 
-function useMySettlements() {
-  return useQuery({
-    queryKey: ["settlements", "mine"],
-    queryFn: async ({ signal }) =>
-      unwrap(await api.GET("/api/v1/me/settlements", { signal })),
-    refetchInterval: 30_000,
-  });
+const reportStatus: Record<Report["status"], { label: string; tone: string }> =
+  {
+    paid: { label: "Opłacone", tone: "ok" },
+    pending: { label: "Czeka na potwierdzenie", tone: "warn" },
+    rejected: { label: "Odrzucone", tone: "danger" },
+  };
+
+function initials(name: string) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]!.toUpperCase())
+    .join("");
 }
 
-export function SettlementsPage() {
-  const query = useMySettlements();
-  const adminView = useAdminView();
-  return (
-    <>
-      <div className="page-heading settlement-heading">
-        <h1>Rozliczenia</h1>
-        {adminView && (
-          <Link className="button" to="/admin/settlements">
-            Rozliczenia ekipy
-          </Link>
-        )}
-      </div>
-      {query.isPending && <p role="status">Wczytujemy rozliczenia…</p>}
-      {query.isError && (
-        <p role="alert">
-          {message(query.error)}{" "}
-          <button className="button" onClick={() => void query.refetch()}>
-            Ponów
-          </button>
-        </p>
-      )}
-      {query.data && (
-        <AccountSection account={query.data} recipient={query.data.recipient} />
-      )}
-    </>
+function paidTotal(account: Account) {
+  return account.reports.reduce(
+    (total, report) => total + (report.status === "paid" ? report.amount : 0),
+    0,
   );
 }
 
-export function AdminSettlementsPage() {
-  const query = useQuery({
-    queryKey: ["settlements", "admin"],
-    queryFn: async ({ signal }) =>
-      unwrap(await api.GET("/api/v1/admin/settlements", { signal })),
-    refetchInterval: 30_000,
-  });
-  const accounts = query.data
-    ?.filter((account) => account.charges.length || account.reports.length)
-    .sort((a, b) => b.pending - a.pending || b.due - a.due);
-  return (
-    <>
-      <div className="page-heading">
-        <h1>Rozliczenia ekipy</h1>
-      </div>
-      {query.isPending && <p role="status">Wczytujemy rozliczenia…</p>}
-      {query.isError && (
-        <p role="alert">
-          {message(query.error)}{" "}
-          <button className="button" onClick={() => void query.refetch()}>
-            Ponów
-          </button>
-        </p>
-      )}
-      {accounts?.length === 0 && <p>Brak opłat i wpłat do rozliczenia.</p>}
-      {!!accounts?.length && <TeamSettlementSummary accounts={accounts} />}
-      {accounts?.map((account) => (
-        <AccountSection key={account.player_id} account={account} admin />
-      ))}
-    </>
-  );
+function byDate(a: Charge, b: Charge) {
+  return a.starts_at.localeCompare(b.starts_at);
 }
 
-function accountHeadingId(playerId: string) {
-  return `settlement-player-${playerId}`;
-}
-
-function TeamSettlementSummary({ accounts }: { accounts: Account[] }) {
-  const dashboard = useHref("/admin/settlements");
-  const rows = accounts.map((account) => ({
-    playerId: account.player_id,
-    name: account.name,
-    due: account.due,
-    pending: account.pending,
-    paid: account.reports.reduce(
-      (total, report) => total + (report.status === "paid" ? report.amount : 0),
-      0,
-    ),
-  }));
-  const totals = rows.reduce(
-    (total, row) => ({
-      due: total.due + row.due,
-      pending: total.pending + row.pending,
-      paid: total.paid + row.paid,
-    }),
-    { due: 0, pending: 0, paid: 0 },
-  );
-  return (
-    <section className="settlement-card settlement-summary">
-      <h2 id="team-settlement-summary">Podsumowanie rozliczeń</h2>
-      <div
-        className="settlement-table-scroll settlement-summary-scroll"
-        role="region"
-        aria-labelledby="team-settlement-summary"
-        tabIndex={0}
-      >
-        <table
-          className="settlement-table settlement-summary-table"
-          aria-labelledby="team-settlement-summary"
-        >
-          <thead>
-            <tr>
-              <th scope="col">Osoba</th>
-              <th scope="col">Do zapłaty</th>
-              <th scope="col">Zgłoszone</th>
-              <th scope="col">Wpłacono</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.playerId}>
-                <th scope="row">
-                  <a href={`${dashboard}#${accountHeadingId(row.playerId)}`}>
-                    {row.name}
-                  </a>
-                </th>
-                <td>{money(row.due)}</td>
-                <td>{money(row.pending)}</td>
-                <td>{money(row.paid)}</td>
-              </tr>
-            ))}
-          </tbody>
-          <tfoot>
-            <tr>
-              <th scope="row">Razem</th>
-              <td>{money(totals.due)}</td>
-              <td>{money(totals.pending)}</td>
-              <td>{money(totals.paid)}</td>
-            </tr>
-          </tfoot>
-        </table>
-      </div>
-    </section>
-  );
-}
-
-function AccountSection({
-  account,
-  admin = false,
-  recipient,
+function LoadState({
+  query,
 }: {
-  account: Account;
-  admin?: boolean;
-  recipient?: Recipient | null;
+  query: {
+    isPending: boolean;
+    isError: boolean;
+    error: unknown;
+    refetch: () => unknown;
+  };
 }) {
+  return (
+    <>
+      {query.isPending && <p role="status">Wczytujemy rozliczenia…</p>}
+      {query.isError && (
+        <p role="alert">
+          {message(query.error)}{" "}
+          <button className="button" onClick={() => void query.refetch()}>
+            Ponów
+          </button>
+        </p>
+      )}
+    </>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Shared payment logic                                                */
+/* ------------------------------------------------------------------ */
+
+function usePayment(account: Account, admin: boolean) {
   const client = useQueryClient();
   const [selected, setSelected] = useState<string[]>([]);
-  const attempt = useRef<Selection | null>(null);
-  const [paymentOpen, setPaymentOpen] = useState(false);
-  const [reviewId, setReviewId] = useState("");
-  const [reason, setReason] = useState("");
+  const [open, setOpen] = useState(false);
   const [notice, setNotice] = useState("");
+  const attempt = useRef<Selection | null>(null);
   const available = account.charges.filter((charge) => charge.due > 0);
   const chosen = available.filter((charge) =>
     selected.includes(charge.meeting_id),
@@ -189,10 +110,7 @@ function AccountSection({
       const response = admin
         ? await api.POST(
             "/api/v1/admin/settlements/players/{player_id}/payments",
-            {
-              params: { path: { player_id: account.player_id } },
-              body,
-            },
+            { params: { path: { player_id: account.player_id } }, body },
           )
         : await api.POST("/api/v1/me/settlements/payments", { body });
       if (!response.response.ok) unwrap(response);
@@ -200,7 +118,7 @@ function AccountSection({
     onSuccess: async () => {
       setSelected([]);
       attempt.current = null;
-      setPaymentOpen(false);
+      setOpen(false);
       setNotice(
         admin ? "Wpłata zapisana." : "Wpłata zgłoszona do potwierdzenia.",
       );
@@ -209,38 +127,23 @@ function AccountSection({
     onError: async () =>
       client.invalidateQueries({ queryKey: ["settlements"] }),
   });
-  const review = useMutation({
-    mutationFn: async ({ id, body }: { id: string; body: Review }) => {
-      const result = await api.POST(
-        "/api/v1/admin/settlements/payments/{report_id}",
-        {
-          params: { path: { report_id: id } },
-          body,
-        },
-      );
-      if (!result.response.ok) unwrap(result);
-    },
-    onSuccess: async () => {
-      setReviewId("");
-      setReason("");
-      setNotice("Zapisano decyzję o wpłacie.");
-      await client.invalidateQueries({ queryKey: ["settlements"] });
-    },
-    onError: async () =>
-      client.invalidateQueries({ queryKey: ["settlements"] }),
-  });
-  function selectCharge(id: string, checked: boolean) {
+  function toggle(id: string) {
     setSelected((current) =>
-      checked ? [...current, id] : current.filter((value) => value !== id),
+      current.includes(id)
+        ? current.filter((value) => value !== id)
+        : [...current, id],
     );
   }
-  function payAll() {
-    setSelected(available.map((charge) => charge.meeting_id));
-    openPayment();
-  }
   function openPayment() {
-    setPaymentOpen(true);
+    setOpen(true);
     submit.reset();
+  }
+  function selectAll() {
+    setSelected(available.map((charge) => charge.meeting_id));
+  }
+  function payAll() {
+    selectAll();
+    openPayment();
   }
   function report(event: FormEvent) {
     event.preventDefault();
@@ -256,26 +159,690 @@ function AccountSection({
     }
     submit.mutate(attempt.current);
   }
-  const openPaymentButton = amount > 0 && (
-    <button
-      type="button"
-      className={`button primary${admin ? " settlement-open-payment" : ""}`}
-      disabled={submit.isPending}
-      onClickCapture={(event) => event.currentTarget.focus()}
-      onClick={openPayment}
-    >
-      {admin ? "Zapisz wpłatę" : "Przejdź do płatności"} · {money(amount)}
-    </button>
+  return {
+    available,
+    chosen,
+    amount,
+    selected,
+    toggle,
+    selectAll,
+    payAll,
+    openPayment,
+    report,
+    submit,
+    open,
+    close: () => setOpen(false),
+    notice,
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Player view                                                         */
+/* ------------------------------------------------------------------ */
+
+export function SettlementsPage() {
+  const query = useQuery({
+    queryKey: ["settlements", "mine"],
+    queryFn: async ({ signal }) =>
+      unwrap(await api.GET("/api/v1/me/settlements", { signal })),
+    refetchInterval: 30_000,
+  });
+  const adminView = useAdminView();
+  return (
+    <div className="settlements-page">
+      <div className="page-heading settlement-heading">
+        <h1>Rozliczenia</h1>
+        {adminView && (
+          <Link className="button" to="/admin/settlements">
+            Rozliczenia ekipy
+          </Link>
+        )}
+      </div>
+      <LoadState query={query} />
+      {query.data && <PlayerAccount account={query.data} />}
+    </div>
+  );
+}
+
+function PlayerAccount({ account }: { account: MyAccount }) {
+  const payment = usePayment(account, false);
+  const due = [...payment.available].sort(byDate);
+  const settled = account.charges
+    .filter((charge) => charge.due === 0)
+    .sort((a, b) => byDate(b, a));
+  const partial =
+    payment.chosen.length > 0 &&
+    payment.chosen.length < payment.available.length;
+  return (
+    <>
+      <section className="settlement-hero" aria-label="Moje saldo">
+        <dl className="settlement-hero-totals">
+          <div className="settlement-hero-due">
+            <dt>{account.due > 0 ? "Do zapłaty" : "Saldo"}</dt>
+            <dd>{money(account.due)}</dd>
+          </div>
+          <div
+            className="settlement-hero-chip"
+            hidden={account.pending === 0 || undefined}
+          >
+            <dt>Czeka na potwierdzenie</dt>
+            <dd>{money(account.pending)}</dd>
+          </div>
+          {account.credit > 0 && (
+            <div className="settlement-hero-chip">
+              <dt>Nadpłata</dt>
+              <dd>{money(account.credit)}</dd>
+            </div>
+          )}
+        </dl>
+        {account.due > 0 ? (
+          <p className="settlement-hero-meta">
+            {meetings(due.length)}
+            {account.oldest_due_at && (
+              <> · najstarsze od {shortDay(account.oldest_due_at)}</>
+            )}
+          </p>
+        ) : (
+          <p className="settlement-hero-meta settlement-hero-done">
+            <CircleCheck size={18} aria-hidden="true" />
+            {account.pending > 0
+              ? "Wpłata czeka na potwierdzenie organizatora."
+              : "Wszystko rozliczone. Dzięki!"}
+          </p>
+        )}
+        {account.reminder && (
+          <p className="settlement-reminder-chip">
+            Zaległość wymaga rozliczenia.
+          </p>
+        )}
+        {payment.available.length > 0 && (
+          <button
+            type="button"
+            className="button settlement-pay-all"
+            disabled={payment.submit.isPending}
+            onClickCapture={(event) => event.currentTarget.focus()}
+            onClick={payment.payAll}
+          >
+            Zapłać wszystko · {money(account.due)}
+          </button>
+        )}
+      </section>
+
+      {due.length > 0 && (
+        <section className="settlement-panel" aria-labelledby="charges-due">
+          <div className="settlement-panel-head">
+            <h2 id="charges-due">Do zapłaty</h2>
+            {due.length > 1 && <small>zaznacz, by zapłacić część</small>}
+          </div>
+          <ChargeList
+            label="Opłaty za spotkania"
+            charges={due}
+            selected={payment.selected}
+            disabled={payment.submit.isPending}
+            onToggle={payment.toggle}
+          />
+        </section>
+      )}
+
+      {partial && (
+        <div className="settlement-dock">
+          <p>
+            <span>Wybrane: {meetings(payment.chosen.length)}</span>
+            <strong>{money(payment.amount)}</strong>
+          </p>
+          <button
+            type="button"
+            className="button primary"
+            disabled={payment.submit.isPending}
+            onClickCapture={(event) => event.currentTarget.focus()}
+            onClick={payment.openPayment}
+          >
+            Zapłać wybrane
+          </button>
+        </div>
+      )}
+
+      <p role="status" className="form-notice settlement-notice">
+        {payment.notice}
+      </p>
+
+      {account.reports.length > 0 && (
+        <section className="settlement-panel" aria-labelledby="payment-history">
+          <div className="settlement-panel-head">
+            <h2 id="payment-history">Historia wpłat</h2>
+          </div>
+          <ReportList reports={account.reports} charges={account.charges} />
+        </section>
+      )}
+
+      {settled.length > 0 && (
+        <details className="settlement-panel settlement-settled">
+          <summary>
+            <span>Rozliczone spotkania</span>
+            <span className="settlement-count">{settled.length}</span>
+            <ChevronDown size={18} aria-hidden="true" />
+          </summary>
+          <ChargeList label="Rozliczone spotkania" charges={settled} />
+        </details>
+      )}
+
+      {payment.open && (
+        <SettlementPaymentDialog
+          amount={payment.amount}
+          charges={payment.chosen}
+          admin={false}
+          recipient={account.recipient}
+          busy={payment.submit.isPending}
+          error={
+            payment.submit.isError ? message(payment.submit.error) : undefined
+          }
+          onReport={payment.report}
+          onClose={payment.close}
+        />
+      )}
+    </>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Lists                                                               */
+/* ------------------------------------------------------------------ */
+
+function DateBadge({ value }: { value: string }) {
+  const date = new Date(value);
+  return (
+    <span className="settlement-date-badge" aria-hidden="true">
+      <b>{dayNumber.format(date)}</b>
+      <span>{weekdayShort.format(date).replace(".", "").toUpperCase()}</span>
+    </span>
+  );
+}
+
+function ChargeList({
+  label,
+  charges,
+  selected,
+  disabled = false,
+  onToggle,
+}: {
+  label: string;
+  charges: Charge[];
+  selected?: string[];
+  disabled?: boolean;
+  onToggle?: (id: string) => void;
+}) {
+  return (
+    <ul className="settlement-charges" aria-label={label}>
+      {charges.map((charge) => {
+        const day = chargeDay(charge.starts_at);
+        const selectable = !!onToggle && charge.due > 0;
+        const checked = selectable && !!selected?.includes(charge.meeting_id);
+        const body = (
+          <>
+            <DateBadge value={charge.starts_at} />
+            <span className="settlement-charge-text">
+              <time dateTime={charge.starts_at}>{day}</time>
+              <ChargeMeta charge={charge} />
+            </span>
+            <span className="settlement-amount">
+              {money(charge.due > 0 ? charge.due : charge.amount)}
+            </span>
+          </>
+        );
+        return (
+          <li
+            key={charge.meeting_id}
+            data-selected={checked || undefined}
+            data-selectable={selectable || undefined}
+          >
+            {selectable ? (
+              <button
+                type="button"
+                className="settlement-charge"
+                data-charge-id={charge.meeting_id}
+                aria-pressed={checked}
+                disabled={disabled}
+                onClick={() => onToggle(charge.meeting_id)}
+              >
+                <span className="settlement-check" aria-hidden="true">
+                  <Check size={15} strokeWidth={3} />
+                </span>
+                <span className="sr-only">Wybierz opłatę za </span>
+                {body}
+              </button>
+            ) : (
+              <div className="settlement-charge">{body}</div>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function ChargeMeta({ charge }: { charge: Charge }) {
+  if (charge.due > 0) {
+    const parts: ReactNode[] = [];
+    if (charge.due !== charge.amount)
+      parts.push(<span key="of">z {money(charge.amount)}</span>);
+    if (charge.pending > 0)
+      parts.push(
+        <span key="pending">
+          {money(charge.pending)} czeka na potwierdzenie
+        </span>,
+      );
+    if (charge.paid > 0)
+      parts.push(<span key="paid">{money(charge.paid)} opłacone</span>);
+    return parts.length ? (
+      <span className="settlement-meta">
+        {parts.map((part, index) => (
+          <span key={index}>
+            {index > 0 && " · "}
+            {part}
+          </span>
+        ))}
+      </span>
+    ) : null;
+  }
+  return (
+    <span className="settlement-meta">
+      {charge.pending > 0 ? (
+        <span className="settlement-chip" data-tone="warn">
+          Czeka na potwierdzenie
+          {charge.pending !== charge.amount && <> {money(charge.pending)}</>}
+        </span>
+      ) : charge.paid > 0 ? (
+        <span className="settlement-chip" data-tone="ok">
+          Opłacone
+          {charge.paid !== charge.amount && <> {money(charge.paid)}</>}
+        </span>
+      ) : (
+        <span className="settlement-chip" data-tone="ok">
+          Rozliczone
+        </span>
+      )}
+    </span>
+  );
+}
+
+function reportScope(report: Report, charges: Charge[]) {
+  if (report.meeting_ids.length === 1) {
+    const charge = charges.find(
+      (item) => item.meeting_id === report.meeting_ids[0],
+    );
+    if (charge) return `za ${shortDay(charge.starts_at)}`;
+  }
+  return report.meeting_ids.length
+    ? `za ${meetings(report.meeting_ids.length)}`
+    : "";
+}
+
+function ReportList({
+  reports,
+  charges,
+}: {
+  reports: Report[];
+  charges: Charge[];
+}) {
+  return (
+    <ul className="settlement-reports">
+      {reports.map((item) => {
+        const state = reportStatus[item.status];
+        const scope = reportScope(item, charges);
+        return (
+          <li key={item.id}>
+            <div className="settlement-report-text">
+              <p className="settlement-report-description">
+                <strong>{money(item.amount)}</strong> ·{" "}
+                {shortDay(item.created_at)}
+                <span className="sr-only"> · {state.label}</span>
+              </p>
+              {scope && <p className="settlement-meta">{scope}</p>}
+              {item.reason && (
+                <p className="settlement-reason">Powód: {item.reason}</p>
+              )}
+            </div>
+            <span
+              className="settlement-chip"
+              data-tone={state.tone}
+              aria-hidden="true"
+            >
+              {item.status === "pending" ? "Czeka" : state.label}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Admin view                                                          */
+/* ------------------------------------------------------------------ */
+
+export function AdminSettlementsPage() {
+  const query = useQuery({
+    queryKey: ["settlements", "admin"],
+    queryFn: async ({ signal }) =>
+      unwrap(await api.GET("/api/v1/admin/settlements", { signal })),
+    refetchInterval: 30_000,
+  });
+  const [filter, setFilter] = useState<"open" | "all">("open");
+  const [notice, setNotice] = useState("");
+  const accounts = useMemo(
+    () =>
+      query.data
+        ?.filter((account) => account.charges.length || account.reports.length)
+        .sort(
+          (a, b) =>
+            b.due - a.due ||
+            b.pending - a.pending ||
+            a.name.localeCompare(b.name, "pl"),
+        ),
+    [query.data],
+  );
+  const open = accounts?.filter(
+    (account) => account.due > 0 || account.pending > 0,
+  );
+  const shown = filter === "open" ? open : accounts;
+  return (
+    <div className="settlements-page">
+      <div className="page-heading">
+        <h1>Rozliczenia ekipy</h1>
+      </div>
+      <LoadState query={query} />
+      {accounts?.length === 0 && (
+        <p className="settlement-empty">Brak opłat i wpłat do rozliczenia.</p>
+      )}
+      {!!accounts?.length && (
+        <>
+          <TeamTotals accounts={accounts} />
+          <PendingInbox accounts={accounts} onNotice={setNotice} />
+          <p role="status" className="form-notice settlement-notice">
+            {notice}
+          </p>
+          <div
+            className="settlement-filter"
+            role="group"
+            aria-label="Pokaż osoby"
+          >
+            <button
+              type="button"
+              aria-pressed={filter === "open"}
+              onClick={() => setFilter("open")}
+            >
+              Do rozliczenia <span className="tab-count">{open?.length}</span>
+            </button>
+            <button
+              type="button"
+              aria-pressed={filter === "all"}
+              onClick={() => setFilter("all")}
+            >
+              Wszyscy <span className="tab-count">{accounts.length}</span>
+            </button>
+          </div>
+          {shown?.length === 0 ? (
+            <p className="settlement-panel settlement-empty">
+              <CircleCheck size={20} aria-hidden="true" /> Wszyscy rozliczeni.
+            </p>
+          ) : (
+            <ul
+              className="settlement-panel settlement-people"
+              aria-label="Osoby"
+            >
+              {shown?.map((account) => (
+                <PersonRow key={account.player_id} account={account} />
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+function TeamTotals({ accounts }: { accounts: Account[] }) {
+  const totals = accounts.reduce(
+    (total, account) => ({
+      due: total.due + account.due,
+      pending: total.pending + account.pending,
+      paid: total.paid + paidTotal(account),
+    }),
+    { due: 0, pending: 0, paid: 0 },
   );
   return (
-    <section className="card settlement-card">
-      <h2
-        id={admin ? accountHeadingId(account.player_id) : undefined}
-        tabIndex={admin ? -1 : undefined}
-      >
-        {admin ? account.name : "Moje saldo"}
-      </h2>
-      <dl className="settlement-totals">
+    <dl className="settlement-stats" aria-label="Podsumowanie rozliczeń">
+      <div data-highlight={totals.pending > 0 || undefined}>
+        <dt>Do potwierdzenia</dt>
+        <dd>{money(totals.pending)}</dd>
+      </div>
+      <div>
+        <dt>Do odebrania</dt>
+        <dd>{money(totals.due)}</dd>
+      </div>
+      <div>
+        <dt>Wpłacono</dt>
+        <dd>{money(totals.paid)}</dd>
+      </div>
+    </dl>
+  );
+}
+
+function PendingInbox({
+  accounts,
+  onNotice,
+}: {
+  accounts: Account[];
+  onNotice: (value: string) => void;
+}) {
+  const items = accounts.flatMap((account) =>
+    account.reports
+      .filter((report) => report.status === "pending")
+      .map((report) => ({ account, report })),
+  );
+  if (!items.length) return null;
+  return (
+    <section className="settlement-inbox" aria-labelledby="pending-payments">
+      <div className="settlement-panel-head">
+        <h2 id="pending-payments">Nowe wpłaty</h2>
+        <span className="settlement-count" data-tone="warn">
+          {items.length}
+        </span>
+      </div>
+      <ul>
+        {items.map(({ account, report }) => (
+          <InboxItem
+            key={report.id}
+            account={account}
+            report={report}
+            onNotice={onNotice}
+          />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function InboxItem({
+  account,
+  report,
+  onNotice,
+}: {
+  account: Account;
+  report: Report;
+  onNotice: (value: string) => void;
+}) {
+  const client = useQueryClient();
+  const [rejecting, setRejecting] = useState(false);
+  const [reason, setReason] = useState("");
+  const review = useMutation({
+    mutationFn: async (body: Review) => {
+      const result = await api.POST(
+        "/api/v1/admin/settlements/payments/{report_id}",
+        { params: { path: { report_id: report.id } }, body },
+      );
+      if (!result.response.ok) unwrap(result);
+    },
+    onSuccess: async () => {
+      onNotice("Zapisano decyzję o wpłacie.");
+      await client.invalidateQueries({ queryKey: ["settlements"] });
+    },
+    onError: async () =>
+      client.invalidateQueries({ queryKey: ["settlements"] }),
+  });
+  const scope = reportScope(report, account.charges);
+  return (
+    <li className="settlement-inbox-item" aria-label={account.name}>
+      <div className="settlement-inbox-head">
+        <span className="settlement-avatar" aria-hidden="true">
+          {initials(account.name)}
+        </span>
+        <span className="settlement-person-text">
+          <strong>{account.name}</strong>
+          <span className="settlement-meta">
+            zgłoszono {shortDay(report.created_at)}
+            {scope && ` · ${scope}`}
+          </span>
+        </span>
+        <span className="settlement-amount">{money(report.amount)}</span>
+      </div>
+      {!rejecting ? (
+        <div className="settlement-inbox-actions">
+          <button
+            type="button"
+            className="button primary"
+            disabled={review.isPending}
+            aria-label="Potwierdź wpływ"
+            onClick={() => review.mutate({ status: "paid" })}
+          >
+            <Check size={16} aria-hidden="true" /> Potwierdź
+          </button>
+          <button
+            type="button"
+            className="button"
+            disabled={review.isPending}
+            onClick={() => {
+              setRejecting(true);
+              setReason("");
+            }}
+            aria-label="Odrzuć zgłoszenie"
+          >
+            Odrzuć
+          </button>
+        </div>
+      ) : (
+        <form
+          className="settlement-review-form"
+          method="post"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (reason.trim()) review.mutate({ status: "rejected", reason });
+          }}
+        >
+          <label className="form-field">
+            Powód odrzucenia
+            <textarea
+              name="reason"
+              value={reason}
+              maxLength={500}
+              required
+              onChange={(event) => setReason(event.target.value)}
+            />
+          </label>
+          <div className="settlement-inbox-actions">
+            <button className="button primary" disabled={review.isPending}>
+              Potwierdź odrzucenie
+            </button>
+            <button
+              type="button"
+              className="button"
+              onClick={() => setRejecting(false)}
+            >
+              Anuluj
+            </button>
+          </div>
+        </form>
+      )}
+      {review.isError && <p role="alert">{message(review.error)}</p>}
+    </li>
+  );
+}
+
+function PersonRow({ account }: { account: Account }) {
+  const [expanded, setExpanded] = useState(false);
+  const panelId = useId();
+  const nameId = useId();
+  const detailsId = useId();
+  const dueCount = account.charges.filter((charge) => charge.due > 0).length;
+  const meta =
+    account.due > 0
+      ? `${meetings(dueCount)}${account.oldest_due_at ? ` · od ${shortDay(account.oldest_due_at)}` : ""}`
+      : account.pending > 0
+        ? "wpłata do potwierdzenia"
+        : "rozliczone";
+  return (
+    <li className="settlement-person" data-expanded={expanded || undefined}>
+      <h3>
+        <button
+          type="button"
+          aria-expanded={expanded}
+          aria-controls={panelId}
+          aria-labelledby={nameId}
+          aria-describedby={detailsId}
+          onClick={() => setExpanded((value) => !value)}
+        >
+          <span className="settlement-avatar" aria-hidden="true">
+            {initials(account.name)}
+          </span>
+          <span className="settlement-person-text">
+            <span className="settlement-person-name" id={nameId}>
+              {account.name}
+            </span>
+            <span className="settlement-meta" id={detailsId}>
+              {meta}
+              <span className="sr-only">
+                {" "}
+                · do zapłaty {money(account.due)}
+                {account.reminder ? " · zaległość" : ""}
+                {account.pending > 0 ? " · wpłata zgłoszona" : ""}
+              </span>
+            </span>
+          </span>
+          <span className="settlement-person-amount">
+            <span className="settlement-amount">{money(account.due)}</span>
+            {account.reminder ? (
+              <span className="settlement-chip" data-tone="danger">
+                Zaległość
+              </span>
+            ) : account.pending > 0 ? (
+              <span className="settlement-chip" data-tone="warn">
+                Zgłoszone
+              </span>
+            ) : null}
+          </span>
+          <ChevronDown
+            className="settlement-chevron"
+            size={20}
+            aria-hidden="true"
+          />
+        </button>
+      </h3>
+      <div id={panelId} hidden={!expanded} className="settlement-person-panel">
+        {expanded && <AdminAccount account={account} />}
+      </div>
+    </li>
+  );
+}
+
+function AdminAccount({ account }: { account: Account }) {
+  const payment = usePayment(account, true);
+  const due = [...payment.available].sort(byDate);
+  const settled = account.charges
+    .filter((charge) => charge.due === 0)
+    .sort((a, b) => byDate(b, a));
+  return (
+    <>
+      <dl className="settlement-person-totals">
         <div>
           <dt>Do zapłaty</dt>
           <dd>{money(account.due)}</dd>
@@ -284,6 +851,10 @@ function AccountSection({
           <dt>Czeka na potwierdzenie</dt>
           <dd>{money(account.pending)}</dd>
         </div>
+        <div>
+          <dt>Wpłacono</dt>
+          <dd>{money(paidTotal(account))}</dd>
+        </div>
         {account.credit > 0 && (
           <div>
             <dt>Nadpłata</dt>
@@ -291,212 +862,85 @@ function AccountSection({
           </div>
         )}
       </dl>
-      {account.oldest_due_at && (
-        <p>Najstarsza opłata od {dateLabel(account.oldest_due_at)}.</p>
-      )}
-      {account.reminder && (
-        <p className="form-notice">Zaległość wymaga rozliczenia.</p>
-      )}
-      {account.charges.length > 0 && (
-        <div className="settlement-charge-form">
-          {!admin && available.length > 0 && (
-            <div className="row-actions settlement-charge-actions">
+      {due.length > 0 && (
+        <>
+          <div className="settlement-subhead">
+            <h4>Do zapłaty</h4>
+            {payment.chosen.length < due.length && (
               <button
                 type="button"
-                className="button settlement-pay-all"
-                disabled={submit.isPending}
-                onClickCapture={(event) => event.currentTarget.focus()}
-                onClick={payAll}
+                className="text-link"
+                onClick={payment.selectAll}
               >
-                Zapłać wszystko · {money(account.due)}
+                Zaznacz wszystkie
               </button>
-              {chosen.length < available.length && openPaymentButton}
-            </div>
-          )}
-          <div
-            className="settlement-table-scroll"
-            role="region"
-            aria-label="Opłaty za spotkania"
-            tabIndex={0}
-          >
-            <table
-              className="settlement-table settlement-charges-table"
-              aria-label="Opłaty za spotkania"
-            >
-              <thead>
-                <tr>
-                  <th scope="col">Spotkanie</th>
-                  <th scope="col">Kwota</th>
-                  <th scope="col">Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {account.charges.map((charge) => {
-                  const checked =
-                    charge.due > 0 && selected.includes(charge.meeting_id);
-                  const selectable = charge.due > 0 && !submit.isPending;
-                  const day = localDate(charge.starts_at)
-                    .split("-")
-                    .reverse()
-                    .join(".");
-                  const date = <time dateTime={charge.starts_at}>{day}</time>;
-                  return (
-                    <tr
-                      key={charge.meeting_id}
-                      data-selected={checked || undefined}
-                      data-selectable={selectable || undefined}
-                      onClick={
-                        selectable
-                          ? (event) => {
-                              if (
-                                event.target instanceof Element &&
-                                !event.target.closest("button")
-                              ) {
-                                selectCharge(charge.meeting_id, !checked);
-                              }
-                            }
-                          : undefined
-                      }
-                    >
-                      <th scope="row">
-                        {charge.due > 0 ? (
-                          <button
-                            type="button"
-                            className="settlement-choice"
-                            data-charge-id={charge.meeting_id}
-                            aria-label={`Wybierz opłatę za ${day}`}
-                            aria-pressed={checked}
-                            disabled={submit.isPending}
-                            onClick={() =>
-                              selectCharge(charge.meeting_id, !checked)
-                            }
-                          >
-                            <Check
-                              className="settlement-checkmark"
-                              size={16}
-                              aria-hidden="true"
-                            />
-                            {date}
-                          </button>
-                        ) : (
-                          <span className="settlement-date">{date}</span>
-                        )}
-                      </th>
-                      <td>{money(charge.amount)}</td>
-                      <td>
-                        <ChargeStatus charge={charge} />
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+            )}
           </div>
-          {admin && openPaymentButton}
-        </div>
+          <ChargeList
+            label={`Opłaty: ${account.name}`}
+            charges={due}
+            selected={payment.selected}
+            disabled={payment.submit.isPending}
+            onToggle={payment.toggle}
+          />
+          <button
+            type="button"
+            className="button primary settlement-open-payment"
+            disabled={payment.submit.isPending || payment.amount === 0}
+            onClickCapture={(event) => event.currentTarget.focus()}
+            onClick={payment.openPayment}
+          >
+            {payment.amount > 0
+              ? `Zapisz wpłatę · ${money(payment.amount)}`
+              : "Zaznacz opłaty, aby zapisać wpłatę"}
+          </button>
+        </>
       )}
-      {paymentOpen && (
-        <SettlementPaymentDialog
-          amount={amount}
-          admin={admin}
-          recipient={recipient}
-          busy={submit.isPending}
-          error={submit.isError ? message(submit.error) : undefined}
-          onReport={report}
-          onClose={() => setPaymentOpen(false)}
-        />
-      )}
+      <p role="status" className="form-notice settlement-notice">
+        {payment.notice}
+      </p>
       {account.reports.length > 0 && (
-        <details>
-          <summary>Historia wpłat</summary>
-          <ul className="settlement-list">
-            {account.reports.map((item) => (
-              <li key={item.id}>
-                <p className="settlement-report-description">
-                  {money(item.amount)} · {dateLabel(item.created_at)} ·{" "}
-                  {status[item.status]}
-                </p>
-                {item.reason && <p>Powód: {item.reason}</p>}
-                {admin && item.status === "pending" && (
-                  <div className="row-actions settlement-review-actions">
-                    <button
-                      type="button"
-                      className="button primary"
-                      disabled={review.isPending}
-                      onClick={() =>
-                        review.mutate({ id: item.id, body: { status: "paid" } })
-                      }
-                    >
-                      Potwierdź wpływ
-                    </button>
-                    <button
-                      type="button"
-                      className="button"
-                      disabled={review.isPending}
-                      onClick={() => {
-                        setReviewId(item.id);
-                        setReason("");
-                      }}
-                    >
-                      Odrzuć zgłoszenie
-                    </button>
-                  </div>
-                )}
-                {reviewId === item.id && item.status === "pending" && (
-                  <form
-                    className="settlement-review-form"
-                    method="post"
-                    onSubmit={(event) => {
-                      event.preventDefault();
-                      if (reason.trim())
-                        review.mutate({
-                          id: item.id,
-                          body: { status: "rejected", reason },
-                        });
-                    }}
-                  >
-                    <label className="form-field">
-                      Powód odrzucenia
-                      <textarea
-                        name="reason"
-                        value={reason}
-                        maxLength={500}
-                        required
-                        onChange={(event) => setReason(event.target.value)}
-                      />
-                    </label>
-                    <div className="row-actions">
-                      <button
-                        className="button primary"
-                        disabled={review.isPending}
-                      >
-                        Potwierdź odrzucenie
-                      </button>
-                      <button
-                        type="button"
-                        className="button"
-                        onClick={() => setReviewId("")}
-                      >
-                        Anuluj
-                      </button>
-                    </div>
-                  </form>
-                )}
-              </li>
-            ))}
-          </ul>
+        <>
+          <div className="settlement-subhead">
+            <h4>Historia wpłat</h4>
+          </div>
+          <ReportList reports={account.reports} charges={account.charges} />
+        </>
+      )}
+      {settled.length > 0 && (
+        <details className="settlement-settled">
+          <summary>
+            <span>Rozliczone spotkania</span>
+            <span className="settlement-count">{settled.length}</span>
+            <ChevronDown size={18} aria-hidden="true" />
+          </summary>
+          <ChargeList label={`Rozliczone: ${account.name}`} charges={settled} />
         </details>
       )}
-      <p role="status" className="form-notice">
-        {notice}
-      </p>
-      {review.isError && <p role="alert">{message(review.error)}</p>}
-    </section>
+      {payment.open && (
+        <SettlementPaymentDialog
+          amount={payment.amount}
+          charges={payment.chosen}
+          admin
+          busy={payment.submit.isPending}
+          error={
+            payment.submit.isError ? message(payment.submit.error) : undefined
+          }
+          onReport={payment.report}
+          onClose={payment.close}
+        />
+      )}
+    </>
   );
 }
 
+/* ------------------------------------------------------------------ */
+/* Payment sheet                                                       */
+/* ------------------------------------------------------------------ */
+
 function SettlementPaymentDialog({
   amount,
+  charges,
   admin,
   recipient,
   busy,
@@ -505,6 +949,7 @@ function SettlementPaymentDialog({
   onClose,
 }: {
   amount: number;
+  charges: Charge[];
   admin: boolean;
   recipient?: Recipient | null;
   busy: boolean;
@@ -525,8 +970,15 @@ function SettlementPaymentDialog({
     if (admin || confirmClose) onClose();
     else setConfirmClose(true);
   }
+  const scope =
+    charges.length === 1
+      ? `za ${shortDay(charges[0]!.starts_at)}`
+      : charges.length === 2
+        ? `za ${shortDay(charges[0]!.starts_at)} i ${shortDay(charges[1]!.starts_at)}`
+        : `za ${meetings(charges.length)}`;
   return (
     <ConfirmDialog
+      className="settlement-sheet"
       title={
         confirmClose
           ? "Zamknąć bez zgłoszenia?"
@@ -564,10 +1016,41 @@ function SettlementPaymentDialog({
           method="post"
           onSubmit={onReport}
         >
-          <p className="settlement-payment-amount" tabIndex={-1} ref={summary}>
-            Wybrana kwota <strong>{money(amount)}</strong>
-          </p>
-          {recipient && <PaymentMethods recipient={recipient} />}
+          <div className="settlement-payment-summary">
+            <p
+              className="settlement-payment-amount"
+              tabIndex={-1}
+              ref={summary}
+            >
+              <span>{admin ? "Kwota wpłaty" : "Kwota do przelania"}</span>{" "}
+              <strong>{money(amount)}</strong>
+            </p>
+            {charges.length > 0 && (
+              <p className="settlement-meta">
+                {scope}
+                {recipient && (
+                  <>
+                    {" "}
+                    · odbiorca <strong>{recipient.name}</strong>
+                  </>
+                )}
+              </p>
+            )}
+          </div>
+          {!admin && recipient && <PaymentMethods recipient={recipient} />}
+          {!admin && (
+            <ol className="settlement-steps">
+              <li>Przelej kwotę BLIK-iem lub Revolutem.</li>
+              <li>Wróć tutaj i kliknij „Zgłoś wpłatę”.</li>
+              <li>Organizator potwierdzi wpływ.</li>
+            </ol>
+          )}
+          {admin && (
+            <p className="settlement-meta">
+              Zapisz wpłatę otrzymaną gotówką lub przelewem. Opłaty od razu
+              zostaną oznaczone jako opłacone.
+            </p>
+          )}
           {error && (
             <p role="alert" className="form-error">
               {error}
@@ -596,28 +1079,6 @@ function SettlementPaymentDialog({
   );
 }
 
-function ChargeStatus({ charge }: { charge: Account["charges"][number] }) {
-  const amounts = [
-    { label: "Do zapłaty", value: charge.due, state: "due" },
-    { label: "Do weryfikacji", value: charge.pending, state: "pending" },
-    { label: status.paid, value: charge.paid, state: "paid" },
-  ].filter(({ value }) => value > 0);
-  if (!amounts.length)
-    return <span className="settlement-status">Rozliczone</span>;
-  return (
-    <div className="settlement-statuses">
-      {amounts.map(({ label, value, state }) => (
-        <span className="settlement-status" data-state={state} key={state}>
-          {label}
-          {(amounts.length > 1 || value !== charge.amount) && (
-            <> {money(value)}</>
-          )}
-        </span>
-      ))}
-    </div>
-  );
-}
-
 function PaymentMethods({ recipient }: { recipient: Recipient }) {
   const id = useId();
   const phone = recipient.blik_phone;
@@ -642,49 +1103,52 @@ function PaymentMethods({ recipient }: { recipient: Recipient }) {
     return () => element.removeEventListener("command", listener);
   }, [phone]);
   useEffect(() => () => clearTimeout(timer.current), []);
+  if (!phone && !recipient.revolut_link) return null;
   return (
-    <>
-      <p className="settlement-payment-recipient">
-        Odbiorca <strong>{recipient.name}</strong>
-        {phone && (
-          <>
-            {" "}
-            ·{" "}
-            <span ref={value} id={id}>
+    <div className="settlement-payment-methods">
+      {phone && (
+        <div className="settlement-method">
+          <p>
+            <span className="settlement-method-label">BLIK na telefon</span>
+            <span className="settlement-method-value" ref={value} id={id}>
               {phone}
             </span>
-          </>
-        )}
-      </p>
-      <div>
-        <div className="settlement-payment-methods">
-          {recipient.revolut_link && (
-            <a
-              className="button"
-              href={recipient.revolut_link}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Otwórz Revolut
-            </a>
-          )}
-          {phone && (
-            <button
-              type="button"
-              className="button"
-              {...{ command: "--copy", commandfor: id }}
-              onClick={() => {
-                if (!("CommandEvent" in window)) void copy(phone);
-              }}
-            >
-              Kopiuj numer BLIK
-            </button>
-          )}
+          </p>
+          <button
+            type="button"
+            className="button"
+            aria-label="Kopiuj numer BLIK"
+            {...{ command: "--copy", commandfor: id }}
+            onClick={() => {
+              if (!("CommandEvent" in window)) void copy(phone);
+            }}
+          >
+            <Copy size={16} aria-hidden="true" /> Kopiuj
+          </button>
         </div>
-        <p role="status" className="settlement-copy-notice">
-          {feedback}
-        </p>
-      </div>
-    </>
+      )}
+      {recipient.revolut_link && (
+        <div className="settlement-method">
+          <p>
+            <span className="settlement-method-label">Revolut</span>
+            <span className="settlement-method-link">
+              {recipient.revolut_link.replace(/^https?:\/\//, "")}
+            </span>
+          </p>
+          <a
+            className="button"
+            href={recipient.revolut_link}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Otwórz Revolut"
+          >
+            <ExternalLink size={16} aria-hidden="true" /> Otwórz
+          </a>
+        </div>
+      )}
+      <p role="status" className="settlement-copy-notice">
+        {feedback}
+      </p>
+    </div>
   );
 }

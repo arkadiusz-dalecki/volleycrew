@@ -24,6 +24,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { dateLabel, hour } from "../features/meetings/dates";
 import { money } from "../features/settlements/money";
+import { DebtNoticeDialog } from "../features/settlements/DebtNotice";
 import { ServiceStatus } from "../features/system/ServiceStatus";
 
 import { RouteContent } from "../components/RouteContent";
@@ -86,18 +87,36 @@ const navigation: { path: string; label: string; icon: LucideIcon }[] = [
   { path: "/profile", label: "Mój profil", icon: UserRound },
 ];
 
-function Navigation({ mobile = false }: { mobile?: boolean }) {
+function Navigation({
+  mobile = false,
+  overdue = false,
+}: {
+  mobile?: boolean;
+  overdue?: boolean;
+}) {
   return (
     <nav
       className={mobile ? "mobile-nav" : "side-nav"}
       aria-label={mobile ? "Nawigacja mobilna" : "Menu główne"}
     >
-      {navigation.map(({ path, label, icon: Icon }) => (
-        <NavLink to={path} end={path === "/"} key={path}>
-          <Icon size={20} aria-hidden="true" />
-          <span>{label}</span>
-        </NavLink>
-      ))}
+      {navigation.map(({ path, label, icon: Icon }) => {
+        const alert = overdue && path === "/settlements";
+        return (
+          <NavLink
+            to={path}
+            end={path === "/"}
+            key={path}
+            data-alert={alert || undefined}
+          >
+            <span className="nav-icon">
+              <Icon size={20} aria-hidden="true" />
+              {alert && <span className="nav-alert-dot" aria-hidden="true" />}
+            </span>
+            <span>{label}</span>
+            {alert && <span className="sr-only"> (zaległość)</span>}
+          </NavLink>
+        );
+      })}
     </nav>
   );
 }
@@ -215,7 +234,7 @@ export function PrivateApp() {
       <aside className="sidebar">
         <Brand />
         <p className="nav-caption">TWOJA EKIPA</p>
-        <Navigation />
+        <Navigation overdue={!!settlements.data?.reminder} />
         {adminView && (
           <Link className="admin-link" to="/admin/settings">
             <Settings size={18} /> Ustawienia ekipy
@@ -306,6 +325,7 @@ export function PrivateApp() {
             <SettlementReminder due={overdueAmount} mobile />
           )}
           <PreviewProfiles />
+          <DebtNoticeDialog />
           {logoutError && (
             <p role="alert" className="form-error">
               {logoutError}
@@ -376,7 +396,7 @@ export function PrivateApp() {
           </footer>
         </main>
       </div>
-      <Navigation mobile />
+      <Navigation mobile overdue={!!settlements.data?.reminder} />
     </div>
   );
 }

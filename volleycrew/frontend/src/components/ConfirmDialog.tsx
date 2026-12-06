@@ -3,11 +3,13 @@ import type { ReactNode } from "react";
 
 export function ConfirmDialog({
   title,
+  className,
   busy = false,
   onDismiss,
   children,
 }: {
   title: string;
+  className?: string;
   busy?: boolean;
   onDismiss: () => void;
   children: ReactNode;
@@ -32,7 +34,7 @@ export function ConfirmDialog({
   return (
     <dialog
       ref={dialog}
-      className="confirm-dialog"
+      className={className ? `confirm-dialog ${className}` : "confirm-dialog"}
       aria-labelledby={titleId}
       onCancel={(e) => {
         e.preventDefault();
