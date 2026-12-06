@@ -153,17 +153,6 @@
   margin-left: 4px;
 }
 
-/* Team settlements: names never break mid-word */
-.settlement-summary-table :is(th, td):first-child,
-.settlement-summary-table a {
-  overflow-wrap: normal;
-  word-break: normal;
-  hyphens: manual;
-}
-.settlement-summary-table :is(th, td):first-child {
-  min-width: 9rem;
-}
-
 @media (max-width: 43.75em) {
   .topbar {
     min-height: 56px;
@@ -448,4 +437,57 @@
   .participation-dock .is-collapsed {
     padding-block: 8px;
   }
+}
+
+/* Navigation: Rozliczenia turns red when a settlement reminder is due */
+.nav-icon {
+  position: relative;
+  display: inline-flex;
+}
+.nav-alert-dot {
+  position: absolute;
+  top: -3px;
+  right: -5px;
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--vc-surface);
+  border-radius: 50%;
+  background: var(--vc-danger);
+}
+:is(.mobile-nav, .side-nav) a[data-alert] {
+  color: var(--vc-danger);
+  font-weight: 700;
+}
+.side-nav a[data-alert] {
+  background: var(--vc-danger-bg);
+}
+.mobile-nav a[data-alert].active:before {
+  background: var(--vc-danger);
+}
+
+@media (max-width: 43.75em) {
+  /* Overdue reminder on phones: one compact strip instead of a tall card */
+  .settlement-reminder-mobile {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+    padding: 12px 14px;
+    border-radius: var(--vc-radius-l);
+  }
+  .settlement-reminder-mobile strong {
+    font-size: 1.125rem;
+  }
+  .settlement-reminder-mobile > span:nth-of-type(2) {
+    display: none;
+  }
+  .settlement-reminder-mobile .text-link {
+    flex-basis: 100%;
+    min-height: 32px;
+    display: inline-flex;
+    align-items: center;
+  }
+}
+.confirm-dialog a.button {
+  text-decoration: none;
 }

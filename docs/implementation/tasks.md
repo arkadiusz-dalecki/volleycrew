@@ -270,3 +270,9 @@ Organizer panel follow-up: attendance has a dedicated section and each match has
 Include multiple matches in a versioned Home Assistant update, display meeting cost below the venue, and keep declarations and seat offers open until the organizer confirms attendance. Verify the cutoff against a controlled clock and competing attendance confirmation, and verify the cost row on desktop and mobile browsers.
 
 Match navigation follow-up: the segmented bar shows match count, scores, previous/next buttons and the add action. The room scenario passed on desktop Chromium, mobile Chromium and WebKit. The test covers mouse and touch drag, direct selection, boundaries, and score drafts surviving navigation. All 16 frontend unit tests, lint, OpenAPI contract, typecheck, build and diff checks passed.
+
+## E6/E9 follow-up - Readable settlements 0.3.10
+
+Rework „Rozliczenia” and „Rozliczenia ekipy” for phones in the 2026-12 redesign style (balance card, charge rows, docked partial payment, bottom-sheet payment, pending payments inbox, expandable people list). Mark the navigation item red while a reminder is due and show an acknowledgeable notice after signup with an overdue balance, without blocking the signup. Frontend only; the API and settlement rules are unchanged. The local preview seeds demo charges and transfers.
+
+Verification: settlements E2E (desktop and mobile Chromium) updated for the new structure, frontend unit tests, backend tests including the preview seed, lint and typecheck. WebKit and physical phones were not run in the cloud session.

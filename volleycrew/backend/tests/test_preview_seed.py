@@ -7,7 +7,7 @@ from sqlalchemy import func, select
 
 from app.core.security import verify_password
 from app.models.auth import Player
-from app.seed_preview import DEMO_PLAYERS, PROFILES, _seed_profiles, seed
+from app.seed_preview import DEMO_PLAYERS, PROFILES, _seed_profiles, _seed_settlements, seed
 from tests import test_auth
 
 system = test_auth.system
@@ -76,3 +76,39 @@ async def test_preview_seed_refuses_non_development_databases(monkeypatch, url):
     monkeypatch.setattr("app.seed_preview.get_settings", lambda: Settings(database_url=url))
     with pytest.raises(SystemExit, match="loopback database ending in _dev"):
         await seed()
+
+
+def test_preview_settlements_fill_both_views_once(system):
+    device, _clock = system
+    client = device()
+    test_auth.bootstrap(client)
+
+    async def seed_twice():
+        for _ in range(2):
+            async with client.app.state.database.sessions() as db:
+                await _seed_profiles(db)
+                await db.flush()
+                await _seed_settlements(db)
+                await db.commit()
+
+    client.portal.call(seed_twice)
+    player = device()
+    response = test_auth.mutate(
+        player, "/auth/login", {"username": "user-demo", "password": "Preview-test-password-123"}
+    )
+    assert response.status_code == 200
+    mine = player.get("/api/v1/me/settlements").json()
+    assert (mine["due"], mine["pending"], len(mine["charges"])) == (6300, 1500, 7)
+    assert sorted(report["status"] for report in mine["reports"]) == [
+        "paid",
+        "pending",
+        "rejected",
+    ]
+    assert mine["recipient"]["blik_phone"] == "+48500600700"
+    admin = device()
+    response = test_auth.mutate(
+        admin, "/auth/login", {"username": "admin-demo", "password": "Preview-test-password-123"}
+    )
+    team = admin.get("/api/v1/admin/settlements").json()
+    pending = [r for account in team for r in account["reports"] if r["status"] == "pending"]
+    assert len(pending) == 3
