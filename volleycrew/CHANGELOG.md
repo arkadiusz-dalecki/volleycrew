@@ -4,6 +4,8 @@
 
 - The ranking shows a player only after at least 3 ranked matches. Points still count from the first match and are used to balance teams. A player who is not listed yet sees how many matches are left.
 - Each ranking row shows the position change since the latest meeting with a result: up or down by how many places, unchanged, or „Nowy” for a player who just entered the ranking.
+- New rating formula `elo-sets-v2` for matches saved from this version on: each player's expected result is half the team's and half their own points against the other team's average. Players high in the ranking gain less for a win and lose more for a loss, and players low in the ranking the reverse, so it is easier to climb from the bottom and to drop from the top. Matches already recorded keep their previous calculation (`elo-sets-v1`), also when corrected, so no historical points change after the update. Team changes in results now show the average per person.
+- Remove the explanatory text above the ranking list.
 - API: `GET /ranking` adds `min_matches`, `viewer_matches` and per-row `previous_position`, and no longer lists players below the threshold.
 - No new database migrations. Back up before updating the Home Assistant app normally.
 

@@ -653,8 +653,8 @@ function Editor({
                     </span>
                   </div>
                   <p className="form-note">
-                    Na osobę w drużynie. Średnie przed meczem:{" "}
-                    {points(preview.outcome.mean_a)} /{" "}
+                    Średnio na osobę; zmiana każdego zależy też od jego punktów.
+                    Średnie przed meczem: {points(preview.outcome.mean_a)} /{" "}
                     {points(preview.outcome.mean_b)}. Oczekiwany udział setów A:{" "}
                     {points(Number(preview.outcome.expected_a) * 100)}%.
                   </p>

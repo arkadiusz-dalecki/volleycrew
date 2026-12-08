@@ -159,4 +159,8 @@ The user asked for a maximum number of participants in the meeting edit form, th
 
 ## Ranking threshold and position change - 2026-12-08
 
-The user asked to hide players from the published ranking until they have played at least 3 ranked matches; the system keeps their hidden rating and uses it for team balancing. A player below the threshold sees a note with the number of matches still needed. Each ranked row shows how many places the player moved since the latest rated meeting (up, down, unchanged, or new). A change to how fast ratings move at the top and bottom of the ranking is being discussed separately.
+The user asked to hide players from the published ranking until they have played at least 3 ranked matches; the system keeps their hidden rating and uses it for team balancing. A player below the threshold sees a note with the number of matches still needed. Each ranked row shows how many places the player moved since the latest rated meeting (up, down, unchanged, or new). The explanatory text above the ranking list was removed at the user's request.
+
+## Individual expectation in ELO - 2026-12-08
+
+The user found it too hard to climb from the bottom or drop from the top of the ranking. Of three options (blended individual expectation, pulling ratings toward 1000 after each meeting, seasons with a soft reset) the user chose the blended individual expectation with a 50/50 weight (`elo-sets-v2`). The user did not want the production history recalculated: matches recorded before the change, and corrections of them, keep `elo-sets-v1`; only newly recorded matches use v2.

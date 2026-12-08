@@ -135,7 +135,7 @@ export function RankingPage() {
                         <small>
                           {r.state === "no_sets"
                             ? "Bez rozegranych setów"
-                            : `A ${delta(r.delta_a)} · B ${delta(r.delta_b)} na osobę`}
+                            : `A ${delta(r.delta_a)} · B ${delta(r.delta_b)} średnio na osobę`}
                           {r.revision > 1 ? ` · wersja ${r.revision}` : ""}
                         </small>
                       </div>
@@ -171,13 +171,7 @@ export function RankingPage() {
             </div>
           </>
         ) : ranking.data ? (
-          <>
-            <p className="form-note ranking-rules">
-              Start: 1000 punktów. Zmiana zależy od proporcji wygranych setów i
-              siły drużyn. Bez kar za nieobecność w rankingu. Zawodnik pojawia
-              się w rankingu po rozegraniu co najmniej{" "}
-              {matchesGenitive(ranking.data.min_matches)}.
-            </p>
+          <div className="ranking-content">
             {ranking.data.viewer_matches < ranking.data.min_matches && (
               <p className="ranking-pending" role="note">
                 <strong>Nie ma Cię jeszcze w rankingu.</strong> Rozegraj jeszcze{" "}
@@ -242,7 +236,7 @@ export function RankingPage() {
                 </button>
               )}
             </div>
-          </>
+          </div>
         ) : null}
       </section>
     </>

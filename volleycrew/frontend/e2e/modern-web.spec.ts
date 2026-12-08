@@ -173,7 +173,7 @@ test("loading data keeps the footer outside the initial viewport", async ({
   await adminLogin(context);
   for (const [path, endpoint, ready] of [
     ["/", "**/api/v1/meetings/next", ".meeting-card"],
-    ["/ranking", "**/api/v1/ranking?*", ".ranking-rules"],
+    ["/ranking", "**/api/v1/ranking?*", ".ranking-content"],
   ]) {
     let release!: () => void;
     const pending = new Promise<void>((resolve) => {

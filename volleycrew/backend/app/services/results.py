@@ -1,5 +1,6 @@
 import json
 from bisect import bisect_left
+from decimal import Decimal
 from uuid import uuid4
 
 from sqlalchemy import delete, func, insert, select
@@ -94,7 +95,17 @@ async def matches(db):
             grouped[revision.id] = (revision, meeting, [], [])
         grouped[revision.id][2 if member.side == "A" else 3].append(member.player_id)
     return [
-        Match(m.id, r.id, m.starts_at, tuple(a), tuple(b), r.sets_a, r.sets_b, r.match_number)
+        Match(
+            m.id,
+            r.id,
+            m.starts_at,
+            tuple(a),
+            tuple(b),
+            r.sets_a,
+            r.sets_b,
+            r.match_number,
+            r.algorithm,
+        )
         for r, m, a, b in grouped.values()
     ]
 
@@ -180,6 +191,8 @@ async def validate_candidate(db, meeting, body, existing, correction):
         body.sets_a,
         body.sets_b,
         existing.match_number if existing else meeting.completed_matches + 1,
+        # A correction keeps the algorithm the match was first published with.
+        existing.algorithm if existing else ALGORITHM,
     )
 
 
@@ -210,11 +223,9 @@ async def preview(db, meeting_id, body, correction=False, match_number=None):
         for p in (await db.scalars(select(Player).where(Player.id.in_(target.before)))).all()
     }
     players = []
-    for side, ids, delta in [
-        ("A", target.match.team_a, target.outcome.delta_a),
-        ("B", target.match.team_b, target.outcome.delta_b),
-    ]:
+    for side, ids in [("A", target.match.team_a), ("B", target.match.team_b)]:
         for identifier in ids:
+            delta = target.deltas.get(identifier, Decimal(0))
             players.append(
                 RatingChange(
                     player=PublicPlayer.model_validate(people[identifier]),
@@ -387,7 +398,7 @@ async def save(db, meeting_id, body, actor_id, key, clock, correction=False, mat
         created_at=at,
         reason=body.reason if correction else None,
         active=True,
-        algorithm=ALGORITHM,
+        algorithm=candidate.algorithm,
     )
     db.add(revision)
     await db.flush()

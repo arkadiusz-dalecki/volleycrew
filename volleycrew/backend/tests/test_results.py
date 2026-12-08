@@ -4,7 +4,7 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from app.domain.rating import BASE_RATING, evaluate
+from app.domain.rating import BASE_RATING, evaluate, mean, player_delta
 from app.domain.replay import Match, replay
 from tests.test_auth import PREFIX, mutate
 from tests.test_auth import system as system
@@ -83,6 +83,57 @@ def test_unequal_strength_and_invalid_inputs():
     for a, b in [(-1, 0), (True, 3), (3.5, 2)]:
         with pytest.raises(ValueError):
             evaluate(BASE_RATING, BASE_RATING, a, b)
+
+
+def test_individual_expectation_moves_top_and_bottom_players():
+    team = evaluate(Decimal(1000), Decimal(1000), 3, 2)
+    share = team.share_a
+    top_win = player_delta(Decimal(1080), team.expected_a, Decimal(1000), share)
+    bottom_win = player_delta(Decimal(920), team.expected_a, Decimal(1000), share)
+    top_loss = player_delta(Decimal(1080), team.expected_a, Decimal(1000), 1 - share)
+    bottom_loss = player_delta(Decimal(920), team.expected_a, Decimal(1000), 1 - share)
+    # Equal ratings keep the old team-ELO result.
+    assert player_delta(Decimal(1000), team.expected_a, Decimal(1000), share) == team.delta_a
+    assert Decimal("1.3") < top_win < Decimal("1.5") and Decimal("4.9") < bottom_win < Decimal(
+        "5.1"
+    )
+    assert Decimal("-5.1") < top_loss < Decimal("-4.9") and -2 < bottom_loss < Decimal("-1.3")
+    assert top_win + top_loss < 0 < bottom_win + bottom_loss
+
+
+def test_replay_gives_individual_deltas_and_team_averages():
+    a, b, c, d = (UUID(int=i) for i in range(1, 5))
+    at = datetime(2026, 11, 10, tzinfo=UTC)
+    first = Match(UUID(int=10), UUID(int=20), at, (a,), (b,), 5, 0)
+    second = Match(UUID(int=11), UUID(int=21), at + timedelta(days=7), (a, c), (b, d), 3, 2)
+    _, _, entries, calculations = replay([first, second])
+    later = [e for e in entries if e.match == second]
+    by_player = {e.player_id: e.delta for e in later}
+    assert by_player[a] < by_player[c] and by_player[d] < by_player[b]
+    outcome = calculations[1].outcome
+    assert outcome.delta_a == mean([by_player[a], by_player[c]])
+    assert outcome.delta_b == mean([by_player[b], by_player[d]])
+
+
+def test_legacy_matches_replay_with_team_elo():
+    a, b, c, d = (UUID(int=i) for i in range(1, 5))
+    at = datetime(2026, 11, 10, tzinfo=UTC)
+    first = Match(UUID(int=10), UUID(int=20), at, (a,), (b,), 5, 0, algorithm="elo-sets-v1")
+    second = Match(
+        UUID(int=11),
+        UUID(int=21),
+        at + timedelta(days=7),
+        (a, c),
+        (b, d),
+        3,
+        2,
+        algorithm="elo-sets-v1",
+    )
+    _, _, entries, calculations = replay([first, second])
+    outcome = calculations[1].outcome
+    assert outcome == evaluate(Decimal(1008), Decimal(992), 3, 2)
+    later = {e.player_id: e.delta for e in entries if e.match == second}
+    assert later[a] == later[c] == outcome.delta_a and later[b] == later[d] == outcome.delta_b
 
 
 def test_pure_replay_is_stable_chronological_and_zero_sets_skip_entries():
@@ -246,6 +297,26 @@ def test_ranking_hides_new_players_and_reports_position_change(calendar_system):
     assert {row["player"]["id"]: row["previous_position"] for row in after} == before
     moved = {row["player"]["id"]: row["previous_position"] - row["position"] for row in after}
     assert moved[a[0]] < 0 and moved[b[1]] > 0
+
+
+def test_correction_keeps_the_original_algorithm(calendar_system):
+    from sqlalchemy import update
+
+    from app.models.results import ResultRevision
+
+    _, _, admin, _, member, _, meeting, _ = prepare(calendar_system)
+    saved, _ = save(admin, meeting)
+    assert saved["algorithm"] == "elo-sets-v2"
+
+    async def legacy():
+        async with admin.app.state.database.sessions() as db:
+            await db.execute(update(ResultRevision).values(algorithm="elo-sets-v1"))
+            await db.commit()
+
+    admin.portal.call(legacy)
+    a, b = team_ids(member, meeting)
+    corrected, _ = save(admin, meeting, 3, 5, {"team_a": a, "team_b": b, "reason": "Pomylone sety"})
+    assert corrected["revision"] == 2 and corrected["algorithm"] == "elo-sets-v1"
 
 
 def team_ids(client, meeting):
