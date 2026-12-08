@@ -2495,12 +2495,16 @@ export interface components {
         RankingPage: {
             /** Items */
             items: components["schemas"]["RankingPlayer"][];
+            /** Min Matches */
+            min_matches: number;
             /** Next Offset */
             next_offset: number | null;
             /** Total */
             total: number;
             /** Version */
             version: number;
+            /** Viewer Matches */
+            viewer_matches: number;
         };
         /** RankingPlayer */
         RankingPlayer: {
@@ -2511,6 +2515,11 @@ export interface components {
             points: string;
             /** Position */
             position: number;
+            /**
+             * Previous Position
+             * @description Position before the latest rated meeting; null when newly ranked.
+             */
+            previous_position: number | null;
         };
         /** RatingChange */
         RatingChange: {

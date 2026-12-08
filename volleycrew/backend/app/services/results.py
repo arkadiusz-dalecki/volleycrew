@@ -1,4 +1,6 @@
 import json
+from bisect import bisect_left
+from decimal import Decimal
 from uuid import uuid4
 
 from sqlalchemy import delete, func, insert, select
@@ -21,7 +23,7 @@ from app.api.result_schemas import (
     RevisionView,
 )
 from app.core.security import token_hash
-from app.domain.rating import ALGORITHM, BASE_RATING, apply_delta
+from app.domain.rating import ALGORITHM, BASE_RATING, MIN_RANKED_MATCHES, apply_delta
 from app.domain.replay import Match, replay
 from app.domain.teams import validate_teams
 from app.models.auth import Player
@@ -93,7 +95,17 @@ async def matches(db):
             grouped[revision.id] = (revision, meeting, [], [])
         grouped[revision.id][2 if member.side == "A" else 3].append(member.player_id)
     return [
-        Match(m.id, r.id, m.starts_at, tuple(a), tuple(b), r.sets_a, r.sets_b, r.match_number)
+        Match(
+            m.id,
+            r.id,
+            m.starts_at,
+            tuple(a),
+            tuple(b),
+            r.sets_a,
+            r.sets_b,
+            r.match_number,
+            r.algorithm,
+        )
         for r, m, a, b in grouped.values()
     ]
 
@@ -179,6 +191,8 @@ async def validate_candidate(db, meeting, body, existing, correction):
         body.sets_a,
         body.sets_b,
         existing.match_number if existing else meeting.completed_matches + 1,
+        # A correction keeps the algorithm the match was first published with.
+        existing.algorithm if existing else ALGORITHM,
     )
 
 
@@ -209,11 +223,9 @@ async def preview(db, meeting_id, body, correction=False, match_number=None):
         for p in (await db.scalars(select(Player).where(Player.id.in_(target.before)))).all()
     }
     players = []
-    for side, ids, delta in [
-        ("A", target.match.team_a, target.outcome.delta_a),
-        ("B", target.match.team_b, target.outcome.delta_b),
-    ]:
+    for side, ids in [("A", target.match.team_a), ("B", target.match.team_b)]:
         for identifier in ids:
+            delta = target.deltas.get(identifier, Decimal(0))
             players.append(
                 RatingChange(
                     player=PublicPlayer.model_validate(people[identifier]),
@@ -386,7 +398,7 @@ async def save(db, meeting_id, body, actor_id, key, clock, correction=False, mat
         created_at=at,
         reason=body.reason if correction else None,
         active=True,
-        algorithm=ALGORITHM,
+        algorithm=candidate.algorithm,
     )
     db.add(revision)
     await db.flush()
@@ -506,31 +518,70 @@ async def result_view(db, meeting, state, match_number, private=False):
     return ResultView(**data)
 
 
-async def ranking(db, limit, offset):
+async def previous_positions(db):
+    """Positions before the latest meeting that changed ratings (all its matches together)."""
+    latest = await db.scalar(
+        select(RatingEntry.meeting_id)
+        .join(Meeting, Meeting.id == RatingEntry.meeting_id)
+        .order_by(Meeting.starts_at.desc(), Meeting.id.desc())
+        .limit(1)
+    )
+    if latest is None:
+        return {}
+    rows = (
+        await db.execute(
+            select(RatingEntry.player_id, RatingEntry.before)
+            .join(ResultRevision, ResultRevision.id == RatingEntry.result_id)
+            .where(RatingEntry.meeting_id == latest)
+            .order_by(ResultRevision.match_number.desc())
+        )
+    ).all()
+    played, before = {}, {}
+    for player_id, value in rows:
+        played[player_id] = played.get(player_id, 0) + 1
+        before[player_id] = value  # last write wins: the first match of the meeting
+    ratings = (await db.execute(select(PlayerRating))).scalars().all()
+    previous = {
+        r.player_id: before.get(r.player_id, r.points)
+        for r in ratings
+        if r.meetings - played.get(r.player_id, 0) >= MIN_RANKED_MATCHES
+    }
+    # Competition ranking, like SQL rank(): 1 + number of strictly higher ratings.
+    descending = sorted(-value for value in previous.values())
+    return {p: 1 + bisect_left(descending, -value) for p, value in previous.items()}
+
+
+async def ranking(db, limit, offset, viewer_id=None):
     state = await state_lock(db)
-    points = func.coalesce(PlayerRating.points, BASE_RATING)
+    ranked = PlayerRating.meetings >= MIN_RANKED_MATCHES
     query = (
         select(
             Player,
-            points.label("points"),
-            func.coalesce(PlayerRating.meetings, 0).label("meetings"),
-            func.rank().over(order_by=points.desc()).label("position"),
+            PlayerRating.points,
+            PlayerRating.meetings,
+            func.rank().over(order_by=PlayerRating.points.desc()).label("position"),
         )
-        .outerjoin(PlayerRating, PlayerRating.player_id == Player.id)
-        .order_by(points.desc(), Player.last_name, Player.first_name, Player.id)
+        .join(PlayerRating, PlayerRating.player_id == Player.id)
+        .where(ranked)
+        .order_by(PlayerRating.points.desc(), Player.last_name, Player.first_name, Player.id)
     )
-    total = await db.scalar(select(func.count()).select_from(Player))
+    total = await db.scalar(select(func.count()).select_from(PlayerRating).where(ranked))
     rows = (await db.execute(query.offset(offset).limit(limit))).all()
+    previous = await previous_positions(db) if rows else {}
+    viewer = await db.get(PlayerRating, viewer_id) if viewer_id else None
     return RankingPage(
         version=state.version,
         total=total,
         next_offset=offset + limit if offset + limit < total else None,
+        min_matches=MIN_RANKED_MATCHES,
+        viewer_matches=viewer.meetings if viewer else 0,
         items=[
             RankingPlayer(
                 player=PublicPlayer.model_validate(p),
                 points=score,
                 meetings=count,
                 position=position,
+                previous_position=previous.get(p.id),
             )
             for p, score, count, position in rows
         ],

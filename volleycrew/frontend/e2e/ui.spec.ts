@@ -10,7 +10,7 @@ test("UI routes, contrast and touch targets across viewport widths", async ({
   const routes = [
     ["/", ".meeting-card"],
     [`/calendar?month=${process.env.E2E_CALENDAR_MONTH}`, ".agenda-list"],
-    ["/ranking", ".ranking-list"],
+    ["/ranking", ".ranking-content"],
     ["/profile", ".private-status"],
     ["/admin/settings", ".admin-player-list"],
     [`/meetings/${process.env.E2E_CANCELLED_ID}`, ".meeting-cancelled"],

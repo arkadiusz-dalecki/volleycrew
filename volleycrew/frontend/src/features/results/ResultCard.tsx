@@ -34,9 +34,8 @@ export function ResultSummary({ result }: { result: Result }) {
             </span>
           </div>
           <p className="form-note">
-            Zmiana dla każdej osoby w drużynie, również rotującej. Średnie przed
-            meczem: A {points(result.outcome.mean_a)} · B{" "}
-            {points(result.outcome.mean_b)}.
+            Średnia zmiana na osobę. Średnie przed meczem: A{" "}
+            {points(result.outcome.mean_a)} · B {points(result.outcome.mean_b)}.
           </p>
         </>
       )}

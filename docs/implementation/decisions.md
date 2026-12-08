@@ -156,3 +156,11 @@ The organizer requested a dedicated attendance section and one card per match, w
 ## Configurable meeting capacity - 2026-12-04
 
 The user asked for a maximum number of participants in the meeting edit form, the single-meeting form and the series form, with a default of 14. The user chose a range of 2 to 14, so the team split (at most 7 per side), results and ELO stay unchanged. Lowering the limit below the number of people who already hold a seat or a reserved seat is refused with a message; it never moves anyone to the waitlist. Raising the limit offers the new seats to the waitlist in the usual order, as after a withdrawal. A series limit applies to its future meetings unless a meeting has its own limit set in the meeting edit form.
+
+## Ranking threshold and position change - 2026-12-08
+
+The user asked to hide players from the published ranking until they have played at least 3 ranked matches; the system keeps their hidden rating and uses it for team balancing. A player below the threshold sees a note with the number of matches still needed. Each ranked row shows how many places the player moved since the latest rated meeting (up, down, unchanged, or new). The explanatory text above the ranking list was removed at the user's request.
+
+## Individual expectation in ELO - 2026-12-08
+
+The user found it too hard to climb from the bottom or drop from the top of the ranking. Of three options (blended individual expectation, pulling ratings toward 1000 after each meeting, seasons with a soft reset) the user chose the blended individual expectation with a 50/50 weight (`elo-sets-v2`). The user did not want the production history recalculated: matches recorded before the change, and corrections of them, keep `elo-sets-v1`; only newly recorded matches use v2.

@@ -1,9 +1,19 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
 
-from app.domain.rating import BASE_RATING, Outcome, apply_delta, evaluate, mean
+from app.domain.rating import (
+    ALGORITHM,
+    BASE_RATING,
+    Outcome,
+    apply_delta,
+    complement,
+    evaluate,
+    individual_weight,
+    mean,
+    player_delta,
+)
 
 
 @dataclass(frozen=True)
@@ -16,6 +26,7 @@ class Match:
     sets_a: int
     sets_b: int
     match_number: int = 1
+    algorithm: str = ALGORITHM
 
     @property
     def order(self):
@@ -39,6 +50,8 @@ class Calculation:
     mean_b: Decimal
     outcome: Outcome
     before: dict[UUID, Decimal]
+    # Individual changes; outcome.delta_a/delta_b hold each team's average change.
+    deltas: dict[UUID, Decimal] = field(default_factory=dict)
 
 
 def replay(matches: list[Match]):
@@ -53,16 +66,28 @@ def replay(matches: list[Match]):
             mean([before[p] for p in match.team_b]),
         )
         result = evaluate(mean_a, mean_b, match.sets_a, match.sets_b)
-        calculations.append(Calculation(match, mean_a, mean_b, result, before))
         if result.share_a is None:
+            calculations.append(Calculation(match, mean_a, mean_b, result, before))
             continue
-        for side, players, delta in [
-            ("A", match.team_a, result.delta_a),
-            ("B", match.team_b, result.delta_b),
-        ]:
+        deltas, weight = {}, individual_weight(match.algorithm)
+        sides = [
+            ("A", match.team_a, result.expected_a, mean_b, result.share_a),
+            ("B", match.team_b, complement(result.expected_a), mean_a, complement(result.share_a)),
+        ]
+        for _, players, expected, opponent, share in sides:
             for player in players:
-                after = apply_delta(before[player], delta)
+                deltas[player] = player_delta(before[player], expected, opponent, share, weight)
+        if weight:
+            result = replace(
+                result,
+                delta_a=mean([deltas[p] for p in match.team_a]),
+                delta_b=mean([deltas[p] for p in match.team_b]),
+            )
+        calculations.append(Calculation(match, mean_a, mean_b, result, before, deltas))
+        for side, players, *_ in sides:
+            for player in players:
+                after = apply_delta(before[player], deltas[player])
                 ratings[player] = after
                 counts[player] = counts.get(player, 0) + 1
-                entries.append(Entry(match, player, side, before[player], delta, after))
+                entries.append(Entry(match, player, side, before[player], deltas[player], after))
     return ratings, counts, entries, calculations

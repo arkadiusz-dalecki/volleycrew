@@ -4,7 +4,7 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from app.domain.rating import BASE_RATING, evaluate
+from app.domain.rating import BASE_RATING, evaluate, mean, player_delta
 from app.domain.replay import Match, replay
 from tests.test_auth import PREFIX, mutate
 from tests.test_auth import system as system
@@ -85,6 +85,57 @@ def test_unequal_strength_and_invalid_inputs():
             evaluate(BASE_RATING, BASE_RATING, a, b)
 
 
+def test_individual_expectation_moves_top_and_bottom_players():
+    team = evaluate(Decimal(1000), Decimal(1000), 3, 2)
+    share = team.share_a
+    top_win = player_delta(Decimal(1080), team.expected_a, Decimal(1000), share)
+    bottom_win = player_delta(Decimal(920), team.expected_a, Decimal(1000), share)
+    top_loss = player_delta(Decimal(1080), team.expected_a, Decimal(1000), 1 - share)
+    bottom_loss = player_delta(Decimal(920), team.expected_a, Decimal(1000), 1 - share)
+    # Equal ratings keep the old team-ELO result.
+    assert player_delta(Decimal(1000), team.expected_a, Decimal(1000), share) == team.delta_a
+    assert Decimal("1.3") < top_win < Decimal("1.5") and Decimal("4.9") < bottom_win < Decimal(
+        "5.1"
+    )
+    assert Decimal("-5.1") < top_loss < Decimal("-4.9") and -2 < bottom_loss < Decimal("-1.3")
+    assert top_win + top_loss < 0 < bottom_win + bottom_loss
+
+
+def test_replay_gives_individual_deltas_and_team_averages():
+    a, b, c, d = (UUID(int=i) for i in range(1, 5))
+    at = datetime(2026, 11, 10, tzinfo=UTC)
+    first = Match(UUID(int=10), UUID(int=20), at, (a,), (b,), 5, 0)
+    second = Match(UUID(int=11), UUID(int=21), at + timedelta(days=7), (a, c), (b, d), 3, 2)
+    _, _, entries, calculations = replay([first, second])
+    later = [e for e in entries if e.match == second]
+    by_player = {e.player_id: e.delta for e in later}
+    assert by_player[a] < by_player[c] and by_player[d] < by_player[b]
+    outcome = calculations[1].outcome
+    assert outcome.delta_a == mean([by_player[a], by_player[c]])
+    assert outcome.delta_b == mean([by_player[b], by_player[d]])
+
+
+def test_legacy_matches_replay_with_team_elo():
+    a, b, c, d = (UUID(int=i) for i in range(1, 5))
+    at = datetime(2026, 11, 10, tzinfo=UTC)
+    first = Match(UUID(int=10), UUID(int=20), at, (a,), (b,), 5, 0, algorithm="elo-sets-v1")
+    second = Match(
+        UUID(int=11),
+        UUID(int=21),
+        at + timedelta(days=7),
+        (a, c),
+        (b, d),
+        3,
+        2,
+        algorithm="elo-sets-v1",
+    )
+    _, _, entries, calculations = replay([first, second])
+    outcome = calculations[1].outcome
+    assert outcome == evaluate(Decimal(1008), Decimal(992), 3, 2)
+    later = {e.player_id: e.delta for e in entries if e.match == second}
+    assert later[a] == later[c] == outcome.delta_a and later[b] == later[d] == outcome.delta_b
+
+
 def test_pure_replay_is_stable_chronological_and_zero_sets_skip_entries():
     a, b, c = UUID(int=1), UUID(int=2), UUID(int=3)
     at = datetime(2026, 11, 10, tzinfo=UTC)
@@ -129,8 +180,9 @@ def test_save_retry_zero_sets_and_private_correction(calendar_system):
     public = result(member, meeting)
     assert "Błąd" not in str(public) and "reasons" not in public
     ranking = member.get(PREFIX + "/ranking").json()
-    assert all(Decimal(p["points"]) == BASE_RATING for p in ranking["items"])
-    assert all(p["meetings"] == 0 for p in ranking["items"])
+    assert ranking["items"] == [] and ranking["total"] == 0
+    assert all(points_of(member, p)[0] == BASE_RATING for p in ids[:4])
+    assert all(points_of(member, p)[1] == 0 for p in ids[:4])
     assert (
         as_player(device, ids[0])
         .get(PREFIX + f"/admin/meetings/{meeting['id']}/result")
@@ -181,12 +233,12 @@ def test_full_correction_updates_presence_pdf_teams_and_rating_privately(calenda
     assert admin.get(PREFIX + f"/admin/meetings/{meeting['id']}/signature-list").status_code == 200
 
 
-def second_match(admin, clock, ids, a, b, manual=True):
+def second_match(admin, clock, ids, a, b, manual=True, day="2026-11-17"):
     from app.models.auth import Player
     from app.services.enrollment import declare
     from tests.test_meetings import resolve_day
 
-    meeting = resolve_day(admin, "2026-11-17")
+    meeting = resolve_day(admin, day)
 
     async def enroll():
         async with admin.app.state.database.sessions() as db:
@@ -218,6 +270,55 @@ def second_match(admin, clock, ids, a, b, manual=True):
     return meeting
 
 
+def points_of(client, player_id):
+    history = client.get(PREFIX + f"/players/{player_id}/rating-history").json()
+    return Decimal(history["points"]), history["total"]
+
+
+def test_ranking_hides_new_players_and_reports_position_change(calendar_system):
+    device, clock, admin, _, member, _, first, ids = prepare(calendar_system)
+    a, b = team_ids(member, first)
+    save(admin, first, 5, 3)
+    save(admin, second_match(admin, clock, ids[:4], a, b), 5, 3)
+    viewer = as_player(device, a[0]).get(PREFIX + "/ranking").json()
+    assert viewer["items"] == [] and viewer["total"] == 0
+    assert viewer["min_matches"] == 3 and viewer["viewer_matches"] == 2
+
+    save(admin, second_match(admin, clock, ids[:4], a, b, day="2026-11-24"), 5, 3)
+    ranked = member.get(PREFIX + "/ranking").json()
+    assert ranked["total"] == 4 and ranked["viewer_matches"] == 0
+    assert all(row["previous_position"] is None for row in ranked["items"])
+    assert sorted(row["position"] for row in ranked["items"]) == [1, 1, 3, 3]
+    before = {row["player"]["id"]: row["position"] for row in ranked["items"]}
+
+    mixed_a, mixed_b = [a[0], b[0]], [a[1], b[1]]
+    save(admin, second_match(admin, clock, ids[:4], mixed_a, mixed_b, day="2026-12-01"), 0, 5)
+    after = member.get(PREFIX + "/ranking").json()["items"]
+    assert {row["player"]["id"]: row["previous_position"] for row in after} == before
+    moved = {row["player"]["id"]: row["previous_position"] - row["position"] for row in after}
+    assert moved[a[0]] < 0 and moved[b[1]] > 0
+
+
+def test_correction_keeps_the_original_algorithm(calendar_system):
+    from sqlalchemy import update
+
+    from app.models.results import ResultRevision
+
+    _, _, admin, _, member, _, meeting, _ = prepare(calendar_system)
+    saved, _ = save(admin, meeting)
+    assert saved["algorithm"] == "elo-sets-v2"
+
+    async def legacy():
+        async with admin.app.state.database.sessions() as db:
+            await db.execute(update(ResultRevision).values(algorithm="elo-sets-v1"))
+            await db.commit()
+
+    admin.portal.call(legacy)
+    a, b = team_ids(member, meeting)
+    corrected, _ = save(admin, meeting, 3, 5, {"team_a": a, "team_b": b, "reason": "Pomylone sety"})
+    assert corrected["revision"] == 2 and corrected["algorithm"] == "elo-sets-v1"
+
+
 def team_ids(client, meeting):
     teams = client.get(PREFIX + f"/meetings/{meeting['id']}/teams").json()
     return [p["player"]["id"] for p in teams["team_a"]], [
@@ -246,10 +347,9 @@ def test_older_result_and_correction_replay_later_matches_exactly(calendar_syste
     expected = evaluate(Decimal(984), Decimal(1016), 3, 2).delta_a
     assert Decimal(later["outcome"]["delta_a"]) == expected
     assert Decimal(later["players"][0]["before"]) in {Decimal(984), Decimal(1016)}
-    ratings = member.get(PREFIX + "/ranking?limit=100").json()
     from app.domain.rating import apply_delta
 
-    actual = {row["player"]["id"]: Decimal(row["points"]) for row in ratings["items"]}
+    actual = {p: points_of(member, p)[0] for p in a + b}
     assert all(actual[p] == apply_delta(Decimal(984), expected) for p in a)
     assert all(actual[p] == apply_delta(Decimal(1016), expected.copy_negate()) for p in b)
     # Repeating a deterministic full replay does not accumulate rounding or double-count.
@@ -262,10 +362,7 @@ def test_older_result_and_correction_replay_later_matches_exactly(calendar_syste
             await db.commit()
 
     admin.portal.call(repeat)
-    assert {
-        r["player"]["id"]: Decimal(r["points"])
-        for r in member.get(PREFIX + "/ranking?limit=100").json()["items"]
-    } == actual
+    assert {p: points_of(member, p)[0] for p in a + b} == actual
     assert first_result["revision"] == 1
 
 
@@ -384,13 +481,15 @@ def test_concurrent_results_are_serialized_and_rankings_preserve_blocked_profile
     loser = second if winner == meeting else meeting
     save(admin, loser)
     assert len(member.get(PREFIX + "/results").json()["items"]) == 2
+    assert points_of(member, ids[0])[1] == 2
+    save(admin, second_match(admin, clock, ids[:4], a, b, day="2026-11-24"))
     assert (
         mutate(admin, f"/admin/players/{ids[0]}", {"is_active": False}, "PATCH").status_code == 200
     )
     ranked = member.get(PREFIX + "/ranking?limit=100").json()
     player = next(p for p in ranked["items"] if p["player"]["id"] == ids[0])
     assert (
-        player["meetings"] == 2
+        player["meetings"] == 3
         and "priority_status" not in str(ranked)
         and "is_active" not in str(ranked)
     )
