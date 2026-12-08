@@ -2268,6 +2268,40 @@ button.court-player:disabled {
   background: #f3e8df;
   color: #755742;
 }
+.rank-change {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  margin-left: 8px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.4;
+  vertical-align: 1px;
+}
+.rank-change.up {
+  background: #e3efdf;
+  color: #2f5c2b;
+}
+.rank-change.down {
+  background: #f5e6dd;
+  color: #7f4a30;
+}
+.rank-change.same {
+  color: var(--muted);
+}
+.rank-change.new {
+  background: #e8eef4;
+  color: #34506b;
+}
+.ranking-pending {
+  margin: 16px 0 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #f4f1e6;
+  font-size: 0.875rem;
+}
 .ranking-points {
   text-align: right;
   font-size: 1.25rem;

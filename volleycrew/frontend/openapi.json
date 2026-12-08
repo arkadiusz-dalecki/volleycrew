@@ -2718,6 +2718,10 @@
             "title": "Items",
             "type": "array"
           },
+          "min_matches": {
+            "title": "Min Matches",
+            "type": "integer"
+          },
           "next_offset": {
             "anyOf": [
               {
@@ -2736,10 +2740,16 @@
           "version": {
             "title": "Version",
             "type": "integer"
+          },
+          "viewer_matches": {
+            "title": "Viewer Matches",
+            "type": "integer"
           }
         },
         "required": [
           "version",
+          "min_matches",
+          "viewer_matches",
           "items",
           "total",
           "next_offset"
@@ -2763,13 +2773,26 @@
           "position": {
             "title": "Position",
             "type": "integer"
+          },
+          "previous_position": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Position before the latest rated meeting; null when newly ranked.",
+            "title": "Previous Position"
           }
         },
         "required": [
           "player",
           "points",
           "meetings",
-          "position"
+          "position",
+          "previous_position"
         ],
         "title": "RankingPlayer",
         "type": "object"

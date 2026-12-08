@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.11
+
+- The ranking shows a player only after at least 3 ranked matches. Points still count from the first match and are used to balance teams. A player who is not listed yet sees how many matches are left.
+- Each ranking row shows the position change since the latest meeting with a result: up or down by how many places, unchanged, or „Nowy” for a player who just entered the ranking.
+- API: `GET /ranking` adds `min_matches`, `viewer_matches` and per-row `previous_position`, and no longer lists players below the threshold.
+- No new database migrations. Back up before updating the Home Assistant app normally.
+
 ## 0.3.10
 
 - Redesign „Rozliczenia” for phones: a balance card with the amount due and one „Zapłać wszystko” button, charges as rows with a date badge, a docked „Zapłać wybrane” bar for partial payments, a bottom-sheet payment step with BLIK copy, Revolut and three short steps, and payment history with colored statuses. Settled meetings are collapsed.

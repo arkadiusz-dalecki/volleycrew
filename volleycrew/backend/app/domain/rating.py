@@ -8,6 +8,8 @@ PRECISION = 50
 BASE_RATING = Decimal(1000)
 K = Decimal(32)
 SCALE = Decimal(400)
+# Players stay off the public ranking until they have this many rated matches.
+MIN_RANKED_MATCHES = 3
 
 
 @dataclass(frozen=True)

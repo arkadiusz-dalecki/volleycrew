@@ -2,10 +2,54 @@ import { LoadingCard } from "../../components/LoadingCard";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Trophy } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUp, Trophy } from "lucide-react";
 import { api, unwrap } from "../../lib/api/client";
 import { dateLabel } from "../meetings/dates";
-import { points, delta, rankedMeetings } from "./format";
+import {
+  points,
+  delta,
+  rankedMeetings,
+  matches,
+  matchesGenitive,
+  places,
+} from "./format";
+
+function PositionChange({
+  position,
+  previous,
+}: {
+  position: number;
+  previous: number | null;
+}) {
+  if (previous === null)
+    return (
+      <span className="rank-change new" title="Nowy w rankingu">
+        Nowy
+      </span>
+    );
+  const moved = previous - position;
+  if (moved === 0)
+    return (
+      <span
+        className="rank-change same"
+        title="Bez zmian po ostatnim spotkaniu"
+      >
+        <span className="sr-only">Bez zmian po ostatnim spotkaniu</span>–
+      </span>
+    );
+  const label = `${moved > 0 ? "Awans" : "Spadek"} o ${places(Math.abs(moved))} po ostatnim spotkaniu`;
+  return (
+    <span className={`rank-change ${moved > 0 ? "up" : "down"}`} title={label}>
+      <span className="sr-only">{label}</span>
+      {moved > 0 ? (
+        <ArrowUp size={13} aria-hidden="true" />
+      ) : (
+        <ArrowDown size={13} aria-hidden="true" />
+      )}
+      <span aria-hidden="true">{Math.abs(moved)}</span>
+    </span>
+  );
+}
 
 export function RankingPage() {
   const [params, setParams] = useSearchParams();
@@ -128,36 +172,56 @@ export function RankingPage() {
           </>
         ) : ranking.data ? (
           <>
-            <p className="form-note">
+            <p className="form-note ranking-rules">
               Start: 1000 punktów. Zmiana zależy od proporcji wygranych setów i
-              siły drużyn. Bez kar za nieobecność w rankingu.
+              siły drużyn. Bez kar za nieobecność w rankingu. Zawodnik pojawia
+              się w rankingu po rozegraniu co najmniej{" "}
+              {matchesGenitive(ranking.data.min_matches)}.
             </p>
-            <ol className="ranking-list">
-              {ranking.data.items.map((row) => (
-                <li key={row.player.id}>
-                  <span className={`ranking-position place-${row.position}`}>
-                    {row.position}
-                  </span>
-                  <Link to={`/ranking/players/${row.player.id}`}>
-                    <strong>
-                      {row.player.first_name} {row.player.last_name}
+            {ranking.data.viewer_matches < ranking.data.min_matches && (
+              <p className="ranking-pending" role="note">
+                <strong>Nie ma Cię jeszcze w rankingu.</strong> Rozegraj jeszcze{" "}
+                {matches(
+                  ranking.data.min_matches - ranking.data.viewer_matches,
+                )}
+                , żeby się w nim pojawić. Twoje punkty liczą się już od
+                pierwszego meczu.
+              </p>
+            )}
+            {ranking.data.items.length ? (
+              <ol className="ranking-list">
+                {ranking.data.items.map((row) => (
+                  <li key={row.player.id}>
+                    <span className={`ranking-position place-${row.position}`}>
+                      {row.position}
+                    </span>
+                    <Link to={`/ranking/players/${row.player.id}`}>
+                      <strong>
+                        {row.player.first_name} {row.player.last_name}
+                      </strong>
+                      <PositionChange
+                        position={row.position}
+                        previous={row.previous_position}
+                      />
+                      {row.player.nickname && (
+                        <small>{row.player.nickname}</small>
+                      )}
+                      <small>{rankedMeetings(row.meetings)}</small>
+                    </Link>
+                    <strong className="ranking-points">
+                      {points(row.points)}
+                      <small>pkt</small>
                     </strong>
-                    {row.player.nickname && (
-                      <small>{row.player.nickname}</small>
-                    )}
-                    <small>
-                      {row.meetings
-                        ? rankedMeetings(row.meetings)
-                        : "Jeszcze bez meczu rankingowego"}
-                    </small>
-                  </Link>
-                  <strong className="ranking-points">
-                    {points(row.points)}
-                    <small>pkt</small>
-                  </strong>
-                </li>
-              ))}
-            </ol>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="form-note">
+                Nikt nie rozegrał jeszcze{" "}
+                {matchesGenitive(ranking.data.min_matches)}. Ranking pojawi się
+                po kolejnych spotkaniach.
+              </p>
+            )}
             <div className="room-actions">
               {rankingOffset > 0 && (
                 <button

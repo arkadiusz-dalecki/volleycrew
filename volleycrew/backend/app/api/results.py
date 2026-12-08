@@ -156,8 +156,8 @@ async def admin_result(
 
 
 @router.get("/ranking", response_model=RankingPage, operation_id="getRanking")
-async def ranking(_player: User, db: DB, limit: Limit = 20, offset: Offset = 0):
-    return await results.ranking(db, limit, offset)
+async def ranking(player: User, db: DB, limit: Limit = 20, offset: Offset = 0):
+    return await results.ranking(db, limit, offset, player.id)
 
 
 @router.get("/results", response_model=ResultsPage, operation_id="getResults")

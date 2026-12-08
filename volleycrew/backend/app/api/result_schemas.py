@@ -107,10 +107,15 @@ class RankingPlayer(BaseModel):
     points: Decimal
     meetings: int
     position: int
+    previous_position: int | None = Field(
+        description="Position before the latest rated meeting; null when newly ranked."
+    )
 
 
 class RankingPage(BaseModel):
     version: int
+    min_matches: int
+    viewer_matches: int
     items: list[RankingPlayer]
     total: int
     next_offset: int | None
