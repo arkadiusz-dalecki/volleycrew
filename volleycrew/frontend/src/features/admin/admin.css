@@ -214,9 +214,13 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.player-rows li[data-blocked] .action-text,
-.player-rows li[data-blocked] .avatar {
-  opacity: 0.6;
+/* Blocked people: muted row background, text keeps full contrast. */
+.player-rows li[data-blocked] {
+  background: var(--vc-bg);
+}
+.player-rows li[data-blocked] .action-text strong {
+  text-decoration: line-through;
+  text-decoration-color: var(--vc-line-strong);
 }
 .status-chip {
   flex: none;
