@@ -242,8 +242,8 @@ export function PlayerHistoryPage() {
   const player = players.data?.find((p) => p.id === playerId);
   return (
     <>
-      <Link className="text-link back-link" to="/admin/settings">
-        Wróć do ustawień ekipy
+      <Link className="text-link back-link" to="/admin/players">
+        Wróć do listy zawodników
       </Link>
       <div className="page-heading">
         <h1>Historia zawodnika</h1>

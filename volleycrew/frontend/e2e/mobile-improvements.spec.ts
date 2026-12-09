@@ -1,4 +1,5 @@
 import { expect, test } from "./fixtures";
+import { logoutAdmin, switchView } from "./admin-helpers";
 import { adminLogin } from "./auth-helpers";
 
 test("username is empty initially and only a successful login is remembered", async ({
@@ -27,7 +28,7 @@ test("username is empty initially and only a successful login is remembered", as
   await expect(
     page.getByText("Dobra ekipa, trochę ruchu i dwie godziny dla siebie."),
   ).toHaveCount(0);
-  await page.getByRole("button", { name: "Wyloguj" }).click();
+  await logoutAdmin(page);
   await expect(username).toHaveValue("organizer");
   await page.reload();
   await expect(username).toHaveValue("organizer");
@@ -69,31 +70,24 @@ test("admin can preview player screens and return from any route", async ({
     path: info.outputPath("calendar-fixed.png"),
     fullPage: true,
   });
-  await page.getByRole("button", { name: "Użytkownik", exact: true }).click();
+  await switchView(page, "Użytkownik");
   await expect(page.locator(".calendar-admin")).toHaveCount(0);
-  await page.goto("/profile");
-  await expect(
-    page.getByRole("link", { name: "Ustawienia ekipy" }),
-  ).toHaveCount(0);
-  await page.goto("/admin/settings");
+  await expect(page.getByRole("link", { name: /^Ekipa/ })).toHaveCount(0);
+  await page.goto("/admin/players");
   await expect(
     page.getByRole("heading", { name: "Brak dostępu" }),
   ).toBeVisible();
-  await page
-    .getByRole("button", { name: "Administrator", exact: true })
-    .click();
+  await switchView(page, "Administrator");
   await expect(
-    page.getByRole("heading", { name: "Ustawienia ekipy" }),
+    page.getByRole("heading", { name: "Zawodnicy", exact: true }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Użytkownik", exact: true }).click();
+  await switchView(page, "Użytkownik");
   await expect(page).toHaveURL(/\/$/);
   await expect(
     page.getByRole("heading", { name: "Najbliższe spotkanie" }),
   ).toBeVisible();
   await expect(page.locator(".room-panel")).toHaveCount(0);
-  await page
-    .getByRole("button", { name: "Administrator", exact: true })
-    .click();
+  await switchView(page, "Administrator");
   await page.goto("/calendar");
   await expect(page.locator(".calendar-admin")).toBeVisible();
 });

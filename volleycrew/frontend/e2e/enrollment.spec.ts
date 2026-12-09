@@ -1,4 +1,5 @@
 import { expect, test } from "./fixtures";
+import { openPlayer } from "./admin-helpers";
 import { adminLogin } from "./auth-helpers";
 import { dateLabel } from "../src/features/meetings/dates";
 import { expandParticipation } from "./ui-helpers";
@@ -120,12 +121,14 @@ test("distant signup, reserve, organizer proposal and explicit acceptance on ano
   expect(body.participant_count).toBe(14);
   expect(body.reserved_count).toBe(0);
   expect(JSON.stringify(body)).not.toContain("priority_status");
-  await organizer.goto("/admin/settings");
-  const row = organizer.getByRole("listitem").filter({ hasText: nickname });
-  await row
-    .getByRole("combobox", { name: "Status: Anna Nowak" })
-    .selectOption("player");
-  await expect(row.getByRole("combobox")).toHaveValue("player");
+  await organizer.goto("/admin/players");
+  const sheet = await openPlayer(organizer, nickname);
+  await expect(sheet).toHaveAccessibleName("Anna Nowak");
+  const status = sheet.getByRole("group", { name: "Status (prywatny)" });
+  await status.getByRole("button", { name: "Zawodnik", exact: true }).click();
+  await expect(
+    status.getByRole("button", { name: "Zawodnik", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
   await page.goto("/profile");
   await expect(page.getByText("Twój status: Zawodnik")).toBeVisible();
   await admin.close();

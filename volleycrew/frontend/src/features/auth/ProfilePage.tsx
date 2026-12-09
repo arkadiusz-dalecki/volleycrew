@@ -2,7 +2,6 @@ import { PaymentDetails } from "../settlements/PaymentDetails";
 import { useAdminView } from "./ViewMode";
 import { HistoryPanel } from "../room/HistoryPanel";
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import type { FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { LockKeyhole, UserRound } from "lucide-react";
@@ -86,11 +85,6 @@ export function ProfilePage() {
         <p>Twoje dane i ustawienia dostępu do ekipy.</p>
       </div>
       <GoogleNotice />
-      {adminView && (
-        <Link className="button profile-admin-link" to="/admin/settings">
-          Ustawienia ekipy
-        </Link>
-      )}
       <div className="profile-layout">
         <section className="card">
           <div className="section-title">

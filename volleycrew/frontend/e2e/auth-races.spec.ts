@@ -1,4 +1,5 @@
 import { test, expect } from "./fixtures";
+import { logoutAdmin } from "./admin-helpers";
 
 test("an old anonymous session response cannot clear a new login", async ({
   page,
@@ -39,7 +40,7 @@ test("an old anonymous session response cannot clear a new login", async ({
   await expect(
     page.getByRole("heading", { name: "Najbliższe spotkanie" }),
   ).toBeVisible();
-  await expect(page.getByRole("button", { name: "Wyloguj" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Menu konta/ })).toBeVisible();
 });
 
 test("a late unauthorized response after logout keeps the username login usable", async ({
@@ -52,7 +53,7 @@ test("a late unauthorized response after logout keeps the username login usable"
   await expect(
     page.getByRole("heading", { name: "Najbliższe spotkanie" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Wyloguj" }).click();
+  await logoutAdmin(page);
   await expect(
     page.getByRole("heading", { name: "Dobrze Cię widzieć" }),
   ).toBeVisible();

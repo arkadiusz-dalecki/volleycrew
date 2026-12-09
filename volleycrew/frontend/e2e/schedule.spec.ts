@@ -239,7 +239,7 @@ test("calendar organizer adds a single meeting and a bounded weekly series", asy
     path: info.outputPath("meeting-date.png"),
     fullPage: true,
   });
-  await page.goto("/admin/settings");
+  await page.goto("/admin/players");
   await expect(
     page.getByRole("heading", { name: "Seria spotkań" }),
   ).toHaveCount(0);

@@ -38,7 +38,9 @@ test("changing dates preserves scroll position and the main screen layout", asyn
   const cardTop = await card.evaluate(
     (element) => element.getBoundingClientRect().top + scrollY,
   );
-  await page.evaluate(() => window.scrollTo(0, 100));
+  // Small offset: the organizer view no longer has a view-mode bar on top,
+  // so a short neighbouring meeting page cannot scroll a full 100px.
+  await page.evaluate(() => window.scrollTo(0, 60));
   const scroll = await page.evaluate(() => scrollY);
   expect(scroll).toBeGreaterThan(0);
   await next.click();
