@@ -96,6 +96,10 @@ def name(player):
 
 async def views(db, players, now):
     ids = [player.id for player in players]
+    # The payment recipient shares the hall cost, but owes their share to themselves:
+    # their charges stay in the split and are shown as settled, never as debt.
+    target = await recipient(db)
+    own_id = target.id if target else None
     charges = (
         await db.execute(
             select(MeetingCharge, Meeting.starts_at)
@@ -117,6 +121,8 @@ async def views(db, players, now):
     paid, pending = defaultdict(int), defaultdict(int)
     reports = defaultdict(dict)
     for report, allocation in allocations:
+        if report.player_id == own_id:
+            continue
         key = report.player_id, allocation.meeting_id
         if report.status == "paid":
             paid[key] += allocation.amount
@@ -139,13 +145,18 @@ async def views(db, players, now):
     player_charges = defaultdict(list)
     for charge, starts_at in charges:
         key = charge.player_id, charge.meeting_id
+        if charge.player_id == own_id:
+            paid[key] = pending[key] = 0
+            due = 0
+        else:
+            due = max(0, charge.amount - paid[key] - pending[key])
         player_charges[charge.player_id].append(
             ChargeView(
                 meeting_id=charge.meeting_id,
                 starts_at=starts_at,
                 posted_at=charge.posted_at,
                 amount=charge.amount,
-                due=max(0, charge.amount - paid[key] - pending[key]),
+                due=due,
                 pending=pending[key],
                 paid=paid[key],
             )
@@ -194,6 +205,8 @@ async def report_payment(db, player, body, at, reviewer=None):
     target = await recipient(db)
     if target is None:
         raise DomainError(409, "no_recipient", "Brak odbiorcy wpłat.")
+    if target.id == player.id:
+        raise DomainError(409, "own_share", "Odbiorca wpłat nie płaci sam sobie.")
     view = (await views(db, [player], at))[0]
     available = {charge.meeting_id: charge.due for charge in view.charges}
     selected = {identifier: available.get(identifier, 0) for identifier in body.meeting_ids}

@@ -1,9 +1,10 @@
 from datetime import date, timedelta
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 
 from app.api.settlement_schemas import ReportPayment
+from app.models.settlements import PaymentAllocation, PaymentReport
 from tests.test_auth import PREFIX, login, mutate
 from tests.test_auth import system as system
 from tests.test_enrollment import as_player, declaration, own, propose, setup_group
@@ -121,3 +122,52 @@ def test_pay_all_accepts_more_than_one_hundred_charges():
     meetings = [uuid4() for _ in range(101)]
     report = ReportPayment(id=uuid4(), meeting_ids=meetings, amount=10100)
     assert report.meeting_ids == meetings
+
+
+def test_recipient_share_counts_but_is_never_owed(calendar_system):
+    device, clock, admin, organizer, _, _, meeting, ids = setup_group(calendar_system, 2)
+    assert declaration(admin, meeting).status_code == 200
+    price(admin, meeting, 30000)
+    assert draft(admin, meeting).status_code == 200
+    start(clock, meeting)
+    confirm(admin, meeting)
+    player = as_player(device, ids[0])
+    assert current(player)["due"] == 10000
+
+    async def legacy_self_report():
+        # A report the recipient filed to themselves before this rule existed.
+        async with admin.app.state.database.sessions() as db:
+            report_id = uuid4()
+            db.add(
+                PaymentReport(
+                    id=report_id,
+                    player_id=UUID(organizer["id"]),
+                    recipient_id=UUID(organizer["id"]),
+                    status="pending",
+                    created_at=clock.at,
+                )
+            )
+            await db.flush()
+            db.add(
+                PaymentAllocation(report_id=report_id, meeting_id=UUID(meeting["id"]), amount=10000)
+            )
+            await db.commit()
+
+    admin.portal.call(legacy_self_report)
+    clock.at += timedelta(days=31)
+    assert login(admin, organizer, "Admin-test-passphrase-123").status_code == 200
+    own = current(admin)
+    assert own["due"] == own["pending"] == own["credit"] == 0
+    assert own["reminder"] is False and own["oldest_due_at"] is None
+    assert own["reports"] == []
+    assert [(c["amount"], c["due"], c["paid"], c["pending"]) for c in own["charges"]] == [
+        (10000, 0, 0, 0)
+    ]
+    rows = {row["player_id"]: row for row in admin.get(PREFIX + "/admin/settlements").json()}
+    assert rows[organizer["id"]]["due"] == rows[organizer["id"]]["pending"] == 0
+    assert rows[organizer["id"]]["reports"] == []
+    assert rows[ids[0]]["due"] == 10000 and rows[ids[0]]["reminder"] is True
+    body = {"id": str(uuid4()), "meeting_ids": [meeting["id"]], "amount": 10000}
+    response = mutate(admin, "/me/settlements/payments", body)
+    assert response.status_code == 409
+    assert response.json()["code"] == "own_share"

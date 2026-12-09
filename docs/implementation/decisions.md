@@ -164,3 +164,7 @@ The user asked to hide players from the published ranking until they have played
 ## Individual expectation in ELO - 2026-12-08
 
 The user found it too hard to climb from the bottom or drop from the top of the ranking. Of three options (blended individual expectation, pulling ratings toward 1000 after each meeting, seasons with a soft reset) the user chose the blended individual expectation with a 50/50 weight (`elo-sets-v2`). The user did not want the production history recalculated: matches recorded before the change, and corrections of them, keep `elo-sets-v1`; only newly recorded matches use v2.
+
+## Recipient's own share - 2026-12-09
+
+The administrator who receives payments also plays and shares the hall cost, but found it pointless to mark their own share as paid to themselves. The recipient's share stays in the cost split and in the meeting charges, but is treated as settled: it shows as „Rozliczone”, never as an amount due, does not trigger the reminder, and the recipient cannot report a payment to themselves. Existing data needs no migration: earlier charges of the recipient become settled at once, and payment reports they filed to themselves are left out of balances, history and the review list.
