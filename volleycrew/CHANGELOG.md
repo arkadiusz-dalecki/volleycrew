@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.13
+
+- The organizer who receives payments no longer owes money to themselves. Their share still counts when the hall cost is split, but on „Rozliczenia” it shows as „Rozliczone”, never as an amount due, and it does not turn the „Rozliczenia” tab red or show the reminder after signing up.
+- Applies to past meetings too: charges already posted for the organizer are settled at once, and payments they reported to themselves disappear from balances, history and „Nowe wpłaty”. Other players' amounts do not change.
+- The organizer can no longer report a payment to themselves (`409 own_share`).
+- No new database migrations and no API changes. Back up before updating the Home Assistant app normally.
+
 ## 0.3.12
 
 - New organizer area „Ekipa”: in organizer view the fifth tab on phones is „Ekipa” (instead of „Mój profil”), and the desktop sidebar has an „Organizator” section. The overview shows new payments waiting for confirmation, outstanding debts, the next meeting and links to players, invitations, team settlements and meeting series.
