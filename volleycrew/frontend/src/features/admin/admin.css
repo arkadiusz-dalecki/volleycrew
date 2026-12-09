@@ -1,0 +1,309 @@
+/* Organizer area: Ekipa hub, players, invites. Uses the redesign tokens. */
+.admin-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  max-width: 760px;
+}
+.admin-page > .back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  justify-self: start;
+  min-height: 36px;
+  margin-bottom: 4px;
+  font-weight: 700;
+}
+.admin-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.admin-heading .button {
+  flex: none;
+  margin-top: 4px;
+  text-decoration: none;
+}
+.admin-section-title {
+  margin: 20px 4px 8px;
+  color: var(--vc-ink-3);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+}
+.admin-empty {
+  padding: 24px 16px;
+  border: 1px dashed var(--vc-line-strong);
+  border-radius: var(--vc-radius-l);
+  color: var(--vc-ink-3);
+  text-align: center;
+}
+.admin-footnote {
+  margin: 12px 4px 0;
+}
+
+/* Hub */
+.admin-hero {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 12px;
+  padding: 18px;
+  border-radius: var(--vc-radius-l);
+  background: var(--vc-brand);
+  color: #fff;
+}
+.admin-hero-label {
+  font-size: 0.75rem;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+.admin-hero h2 {
+  color: #fff;
+  font-size: 1.5rem;
+}
+.admin-hero p {
+  margin: 0 0 10px;
+  font-size: 0.875rem;
+  opacity: 0.9;
+}
+.admin-hero .admin-hero-action {
+  justify-content: center;
+  border: 0;
+  background: var(--vc-accent);
+  color: var(--vc-ink);
+  text-decoration: none;
+}
+.admin-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+.admin-tiles > div {
+  padding: 14px;
+  border: 1px solid var(--vc-line);
+  border-radius: var(--vc-radius-l);
+  background: var(--vc-surface);
+}
+.admin-tiles dt {
+  color: var(--vc-ink-3);
+  font-size: 0.8125rem;
+}
+.admin-tiles dd {
+  margin: 2px 0 0;
+  font-size: 1.375rem;
+  font-weight: 700;
+}
+.admin-tiles dd.admin-tile-note {
+  color: var(--vc-ink-3);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+.admin-tiles > div[data-tone="warn"] {
+  border-color: #f2dcae;
+  background: var(--vc-warn-bg);
+}
+.admin-tiles > div[data-tone="warn"] :is(dt, .admin-tile-note) {
+  color: var(--vc-warn);
+}
+.admin-menu {
+  margin-top: 0;
+}
+.admin-menu .nav-count {
+  margin-left: 0;
+}
+
+/* Players */
+.admin-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--vc-line);
+  border-radius: var(--vc-radius-m);
+  background: var(--vc-surface);
+  color: var(--vc-ink-3);
+}
+.admin-search:focus-within {
+  outline: 3px solid #7a9c4b;
+  outline-offset: 2px;
+}
+.admin-search input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--vc-ink);
+  font: inherit;
+  font-size: 1rem;
+  outline: none;
+}
+.filter-chips {
+  display: flex;
+  gap: 6px;
+  margin: 10px 0 12px;
+  padding-bottom: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.filter-chips > button {
+  flex: none;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid var(--vc-line);
+  border-radius: 999px;
+  background: var(--vc-surface);
+  color: var(--vc-ink-2);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.filter-chips > button[aria-pressed="true"] {
+  border-color: var(--vc-ink);
+  background: var(--vc-ink);
+  color: #fff;
+}
+.chip-count {
+  font-weight: 400;
+}
+.player-rows,
+.invite-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--vc-line);
+  border-radius: var(--vc-radius-l);
+  background: var(--vc-surface);
+  overflow: hidden;
+}
+.player-rows > li + li,
+.invite-rows > li + li {
+  border-top: 1px solid var(--vc-line);
+}
+.player-rows button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 12px 10px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--vc-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.player-rows button:hover {
+  background: var(--vc-bg);
+}
+.player-rows .avatar {
+  background: var(--vc-surface-2);
+  color: var(--vc-ink-2);
+}
+.player-rows .action-text strong,
+.player-rows .action-text small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.player-rows li[data-blocked] .action-text,
+.player-rows li[data-blocked] .avatar {
+  opacity: 0.6;
+}
+.status-chip {
+  flex: none;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--vc-surface-2);
+  color: var(--vc-ink-2);
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.status-chip[data-status="founder"] {
+  background: var(--vc-brand-tint);
+  color: var(--vc-brand);
+}
+.status-chip[data-status="guest"] {
+  background: var(--vc-warn-bg);
+  color: var(--vc-warn);
+}
+.status-chip:is([data-status="blocked"]) {
+  background: var(--vc-danger-bg);
+  color: var(--vc-danger);
+}
+.status-chip[data-status="active"] {
+  background: var(--vc-ok-bg);
+  color: var(--vc-ok);
+}
+
+/* Invites */
+.admin-wide-button {
+  justify-content: center;
+  width: 100%;
+  min-height: 52px;
+}
+.invite-rows > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  padding: 12px 14px;
+}
+.invite-rows .action-text {
+  flex: 1 1 200px;
+}
+
+/* Sheets */
+.sheet-label-spaced {
+  display: block;
+  margin-top: 16px;
+}
+.confirm-dialog .sheet-label {
+  display: block;
+  margin-bottom: 0;
+}
+.player-sheet .form-notice:empty {
+  display: none;
+}
+.share-box {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 14px;
+  border: 1px dashed var(--vc-line-strong);
+  border-radius: var(--vc-radius-m);
+  background: var(--vc-bg);
+}
+.share-box input {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.8125rem;
+}
+.share-actions {
+  display: flex;
+  gap: 8px;
+}
+.share-actions > .button {
+  flex: 1;
+  justify-content: center;
+}
+.confirm-dialog .admin-danger-button {
+  width: 100%;
+  justify-content: center;
+  border-color: #efc9c3;
+  color: var(--vc-danger);
+}
+
+@media (max-width: 43.75em) {
+  .admin-tiles dd {
+    font-size: 1.25rem;
+  }
+}

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { openPlayer } from "./admin-helpers";
 import { audit, touchTargets } from "./ui-helpers";
 import { adminLogin } from "./auth-helpers";
 
@@ -12,7 +13,9 @@ test("UI routes, contrast and touch targets across viewport widths", async ({
     [`/calendar?month=${process.env.E2E_CALENDAR_MONTH}`, ".agenda-list"],
     ["/ranking", ".ranking-content"],
     ["/profile", ".private-status"],
-    ["/admin/settings", ".admin-player-list"],
+    ["/admin", ".admin-menu"],
+    ["/admin/players", ".player-rows"],
+    ["/admin/invites", ".admin-wide-button"],
     [`/meetings/${process.env.E2E_CANCELLED_ID}`, ".meeting-cancelled"],
   ];
   const violations = [];
@@ -99,10 +102,16 @@ test("confirmation dialog traps keyboard focus, Escape cancels and restores trig
   context,
 }, info) => {
   await adminLogin(context);
-  await page.goto("/admin/settings");
+  await page.goto("/admin/players");
+  const row = page
+    .locator(".player-rows li:not([data-blocked])")
+    .filter({ hasNotText: "organizator" })
+    .first()
+    .getByRole("button");
+  await row.click();
   const trigger = page
-    .getByRole("button", { name: "Zablokuj", exact: true })
-    .first();
+    .getByRole("dialog")
+    .getByRole("button", { name: /^Zablokuj/ });
   await trigger.click();
   const dialog = page.getByRole("dialog", {
     name: "Zablokować profil?",
@@ -135,6 +144,9 @@ test("confirmation dialog traps keyboard focus, Escape cancels and restores trig
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
   await expect(trigger).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(row).toBeFocused();
 });
 
 test("public access screens and local install assets", async ({ page }) => {
@@ -209,13 +221,9 @@ test("mobile keyboard viewport hides the bottom nav; short dialogs remain scroll
   await expect(
     page.getByRole("navigation", { name: "Nawigacja mobilna", exact: true }),
   ).toBeVisible();
-  await page.goto("/admin/settings");
+  await page.goto("/admin/players");
   await page.setViewportSize({ width: 360, height: 350 });
-  await page
-    .getByRole("button", { name: "Zablokuj", exact: true })
-    .first()
-    .click();
-  const dialog = page.getByRole("dialog");
+  const dialog = await openPlayer(page, /./);
   await expect
     .poll(() =>
       dialog.evaluate((el) => {
@@ -228,7 +236,7 @@ test("mobile keyboard viewport hides the bottom nav; short dialogs remain scroll
       }),
     )
     .toBe(true);
-  const cancel = dialog.getByRole("button", { name: "Anuluj", exact: true });
+  const cancel = dialog.getByRole("button", { name: "Zamknij", exact: true });
   await cancel.scrollIntoViewIfNeeded();
   await cancel.click();
   await expect(dialog).toHaveCount(0);

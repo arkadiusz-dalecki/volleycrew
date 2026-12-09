@@ -29,9 +29,13 @@ test("shell calls the real API and navigation survives reload", async ({
   for (const [label, heading, path] of [
     ["Kalendarz", "Kalendarz", "/calendar"],
     ["Ranking", "Ranking ekipy", "/ranking"],
-    ["Mój profil", "Mój profil", "/profile"],
+    // On phones the organizer's fifth tab is "Ekipa"; the profile moves
+    // under the avatar menu.
+    testInfo.project.name !== "desktop"
+      ? ["Ekipa", "Ekipa", "/admin"]
+      : ["Mój profil", "Mój profil", "/profile"],
   ]) {
-    await nav.getByRole("link", { name: label, exact: true }).click();
+    await nav.getByRole("link", { name: new RegExp(`^${label}`) }).click();
     await expect(page).toHaveURL(new RegExp(`${path}$`));
     await page.reload();
     await expect(

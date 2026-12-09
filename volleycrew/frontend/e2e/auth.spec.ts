@@ -1,4 +1,5 @@
 import { expect, test } from "./fixtures";
+import { openPlayer } from "./admin-helpers";
 import { adminLogin } from "./auth-helpers";
 
 test("invite, remembered session, private username login, profile, reset and blocking", async ({
@@ -59,12 +60,10 @@ test("invite, remembered session, private username login, profile, reset and blo
   });
   await adminLogin(admin);
   const adminPage = await admin.newPage();
-  await adminPage.goto("/admin/settings");
-  const row = adminPage
-    .getByRole("listitem")
-    .filter({ hasText: `${nickname}-nowy` });
-  await row.getByRole("button", { name: "Reset hasła" }).click();
-  const url = await adminPage.getByLabel("Link do przekazania").inputValue();
+  await adminPage.goto("/admin/players");
+  const sheet = await openPlayer(adminPage, `${nickname}-nowy`);
+  await sheet.getByRole("button", { name: /Reset hasła/ }).click();
+  const url = await sheet.getByLabel("Link do przekazania").inputValue();
   await page.goto(url);
   await expect(page).toHaveURL(/\/reset-password$/);
   await page.getByLabel("Login", { exact: true }).fill(username);
@@ -74,11 +73,16 @@ test("invite, remembered session, private username login, profile, reset and blo
   await expect(
     page.getByRole("heading", { name: "Najbliższe spotkanie" }),
   ).toBeVisible();
-  await row.getByRole("button", { name: "Zablokuj", exact: true }).click();
-  await adminPage
-    .getByRole("button", { name: "Potwierdź", exact: true })
-    .click();
-  await expect(row.getByText("Gość · Profil zablokowany")).toBeVisible();
+  await sheet.getByRole("button", { name: /^Zablokuj/ }).click();
+  await sheet.getByRole("button", { name: "Potwierdź", exact: true }).click();
+  await expect(sheet.getByText("profil zablokowany")).toBeVisible();
+  await sheet.getByRole("button", { name: "Zamknij", exact: true }).click();
+  await expect(
+    adminPage
+      .locator(".player-rows li")
+      .filter({ hasText: `${nickname}-nowy` })
+      .getByText("Zablokowany", { exact: true }),
+  ).toBeVisible();
   await page.reload();
   await expect(
     page.getByRole("heading", { name: "Dobrze Cię widzieć" }),
@@ -103,15 +107,18 @@ test("invite, remembered session, private username login, profile, reset and blo
       response.url().endsWith("/api/v1/admin/invites") &&
       response.request().method() === "POST",
   );
+  await adminPage.goto("/admin/invites");
   await adminPage
     .getByRole("button", { name: "Utwórz link z zaproszeniem" })
     .click();
-  await expect(adminPage.getByLabel("Link do przekazania")).toHaveValue(
+  const inviteSheet = adminPage.getByRole("dialog", { name: "Link gotowy" });
+  await expect(inviteSheet.getByLabel("Link do przekazania")).toHaveValue(
     /\/join\?token=/,
   );
-  const inviteUrl = await adminPage
+  const inviteUrl = await inviteSheet
     .getByLabel("Link do przekazania")
     .inputValue();
+  await inviteSheet.getByRole("button", { name: "Gotowe" }).click();
   const createdInvite = await (await createdInviteResponse).json();
   const inviteRow = adminPage.getByTestId(`invite-${createdInvite.id}`);
   const revoked = adminPage.waitForResponse(

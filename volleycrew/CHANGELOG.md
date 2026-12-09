@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.12
+
+- New organizer area „Ekipa”: in organizer view the fifth tab on phones is „Ekipa” (instead of „Mój profil”), and the desktop sidebar has an „Organizator” section. The overview shows new payments waiting for confirmation, outstanding debts, the next meeting and links to players, invitations, team settlements and meeting series.
+- „Zawodnicy” is a compact list with search and filters (founders, players, guests, blocked). Tapping a person opens a sheet with the private status as a three-way switch, attendance history, settlements, password reset link and blocking, which is separated and asks for confirmation.
+- „Zaproszenia” has its own view: a new link opens in a sheet with „Kopiuj” and „Udostępnij” (system share on phones) and can be revoked right away; the list shows active and revoked links.
+- The „Widok Administrator/Użytkownik” bar is gone from the top of every page. The switch, „Mój profil” and „Wyloguj” are in the account menu under the avatar in the top bar, next to a small „Organizator” / „Widok zawodnika” label. Players without admin rights keep the previous top bar.
+- `/admin/settings` redirects to the new player list.
+- No new database migrations and no API changes. Back up before updating the Home Assistant app normally.
+
 ## 0.3.11
 
 - The ranking shows a player only after at least 3 ranked matches. Points still count from the first match and are used to balance teams. A player who is not listed yet sees how many matches are left.

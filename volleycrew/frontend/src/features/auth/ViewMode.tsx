@@ -5,7 +5,6 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
 import { rememberUsername } from "./rememberedUsername";
 import { useSession } from "./useSession";
 
@@ -51,33 +50,8 @@ export function useAdminView() {
   return session.data?.role === "admin" && !playerView;
 }
 
-export function ViewModeSwitch() {
-  const navigate = useNavigate();
-  const location = useLocation();
-  const session = useSession();
-  const { playerView, setPlayerView } = useContext(ViewModeContext);
-  if (session.data?.role !== "admin") return null;
-  return (
-    <div className="view-mode-bar" role="group" aria-label="Widok aplikacji">
-      <span>Widok</span>
-      <button
-        className="button small"
-        aria-pressed={!playerView}
-        onClick={() => setPlayerView(false)}
-      >
-        Administrator
-      </button>
-      <button
-        className="button small"
-        aria-pressed={playerView}
-        onClick={() => {
-          setPlayerView(true);
-          if (location.pathname.startsWith("/admin/")) void navigate("/");
-        }}
-      >
-        Użytkownik
-      </button>
-      {playerView && <small>Podgląd na Twoim koncie</small>}
-    </div>
-  );
+// This module keeps the view context and its consumer together.
+// eslint-disable-next-line react-refresh/only-export-components
+export function useViewMode() {
+  return useContext(ViewModeContext);
 }

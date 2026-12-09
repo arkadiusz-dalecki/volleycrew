@@ -77,7 +77,9 @@ export function ConfirmDialog({
   return (
     <dialog
       ref={dialog}
-      className={className ? `confirm-dialog ${className}` : "confirm-dialog"}
+      className={["confirm-dialog", sheet && "is-sheet", className]
+        .filter(Boolean)
+        .join(" ")}
       aria-labelledby={titleId}
       onCancel={(e) => {
         e.preventDefault();

@@ -1,3 +1,4 @@
+import { switchView } from "./admin-helpers";
 import {
   devices,
   expect,
@@ -556,13 +557,9 @@ test.describe("meeting settlements", () => {
       await page.getByRole("button", { name: "Zapisz metody wpłat" }).click();
       await expect(page.getByText("Dane do wpłat zapisane.")).toBeVisible();
       const paymentSettings = page.getByRole("form", { name: "Dane do wpłat" });
-      await page
-        .getByRole("button", { name: "Użytkownik", exact: true })
-        .click();
+      await switchView(page, "Użytkownik");
       await expect(paymentSettings).toHaveCount(0);
-      await page
-        .getByRole("button", { name: "Administrator", exact: true })
-        .click();
+      await switchView(page, "Administrator");
       await expect(paymentSettings).toBeVisible();
       await member.goto("/profile");
       await expect(

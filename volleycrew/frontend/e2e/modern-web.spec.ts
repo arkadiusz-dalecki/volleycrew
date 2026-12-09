@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { openPlayer } from "./admin-helpers";
 import { adminLogin } from "./auth-helpers";
 import { audit } from "./ui-helpers";
 
@@ -92,7 +93,8 @@ test("browser text preferences scale headings and preserve narrow layouts", asyn
     "/calendar",
     "/ranking",
     "/profile",
-    "/admin/settings",
+    "/admin",
+    "/admin/players",
   ]) {
     await page.goto(route);
     const heading = page.locator("h1").first();
@@ -140,12 +142,8 @@ test("modal scroll containment preserves the background position", async ({
   context,
 }, info) => {
   await adminLogin(context);
-  await page.goto("/admin/settings");
-  await page
-    .getByRole("button", { name: "Zablokuj", exact: true })
-    .first()
-    .click();
-  const dialog = page.getByRole("dialog");
+  await page.goto("/admin/players");
+  const dialog = await openPlayer(page, /./);
   await expect(dialog).toBeVisible();
   expect(
     await dialog.evaluate((e) => getComputedStyle(e).overscrollBehaviorY),
@@ -208,10 +206,10 @@ test("a failed route download offers recovery and leaves navigation available", 
   context,
 }) => {
   await adminLogin(context);
-  await page.route("**/src/features/auth/AdminSettings.tsx*", (route) =>
+  await page.route("**/src/features/admin/AdminPlayers.tsx*", (route) =>
     route.abort(),
   );
-  await page.goto("/admin/settings");
+  await page.goto("/admin/players");
   await expect(
     page.getByRole("heading", { name: "Nie udało się otworzyć widoku" }),
   ).toBeVisible();

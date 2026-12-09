@@ -879,53 +879,6 @@ h3 {
   align-items: center;
   gap: 16px;
 }
-.admin-link {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 16px;
-  margin-top: 12px;
-  font-size: 0.875rem;
-  color: #587047;
-}
-.admin-settings {
-  display: grid;
-  gap: 24px;
-}
-.share-link {
-  padding: 18px;
-  background: #f5f7f1;
-  border-radius: 14px;
-  margin-top: 20px;
-}
-.invite-list,
-.admin-player-list {
-  list-style: none;
-  padding: 0;
-  margin: 20px 0 0;
-}
-.invite-list li,
-.admin-player-list li {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-  padding: 16px 0;
-  border-top: 1px solid #edf0e9;
-  overflow-wrap: anywhere;
-}
-.invite-list li {
-  font-size: 0.875rem;
-}
-.admin-player-list strong {
-  font-size: 0.875rem;
-}
-.admin-player-list small {
-  display: block;
-  color: var(--muted);
-  margin-top: 6px;
-  font-size: 0.8125rem;
-}
 .row-actions {
   display: flex;
   gap: 8px;
@@ -964,13 +917,6 @@ h3 {
     grid-template-columns: 1fr;
     gap: 0;
   }
-  .admin-player-list li {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-  .invite-list li {
-    flex-wrap: wrap;
-  }
   .header-actions {
     margin-left: auto;
   }
@@ -983,13 +929,6 @@ h3 {
   .header-actions .button span {
     font-size: 0.8125rem;
   }
-  .admin-link {
-    margin: 8px 0;
-  }
-}
-.profile-admin-link {
-  margin-bottom: 24px;
-  text-decoration: none;
 }
 input:focus-visible {
   outline: 3px solid #7a9c4b;
@@ -1395,23 +1334,6 @@ input:focus-visible {
   font-size: 0.8125rem;
   color: var(--muted);
   margin-top: 6px;
-}
-.priority-select {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  font-size: 0.75rem;
-  color: var(--muted);
-}
-.priority-select select {
-  min-height: 44px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: white;
-  color: var(--green);
-  padding: 8px;
-  font: inherit;
-  font-size: 0.875rem;
 }
 @media (max-width: 43.75em) {
   .participation-card {
@@ -2692,22 +2614,6 @@ select {
 .form-field input::-webkit-date-and-time-value {
   text-align: left;
   min-height: 1.4em;
-}
-.view-mode-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 24px;
-}
-.view-mode-bar > span,
-.view-mode-bar > small {
-  color: var(--muted);
-  font-size: 0.875rem;
-}
-.view-mode-bar [aria-pressed="true"] {
-  background: var(--green);
-  color: white;
 }
 .install-app {
   margin-block: 16px;

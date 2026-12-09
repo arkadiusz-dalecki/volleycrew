@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { switchView } from "./admin-helpers";
 import { test, expect } from "@playwright/test";
 import { adminLogin } from "./auth-helpers";
 import { shiftMonth } from "../src/features/meetings/dates";
@@ -13,7 +14,7 @@ test("choose a personal calendar, download ICS and keep cancelled meetings exclu
     await context.request.get("/api/v1/meetings/next")
   ).json();
   await page.goto("/");
-  await page.getByRole("button", { name: "Użytkownik", exact: true }).click();
+  await switchView(page, "Użytkownik");
   const trigger = page.getByRole("button", {
     name: "Dodaj do kalendarza",
     exact: true,
@@ -84,7 +85,7 @@ test("calendar cards keep the individual picker without bulk export", async ({
   await adminLogin(context);
   const month = process.env.E2E_CALENDAR_MONTH!;
   await page.goto(`/calendar?month=${month}`);
-  await page.getByRole("button", { name: "Użytkownik", exact: true }).click();
+  await switchView(page, "Użytkownik");
   const data = await (
     await context.request.get(
       `/api/v1/calendar?from=${month}-01&to=${shiftMonth(month, 1)}-01&limit=100`,
