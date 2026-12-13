@@ -1,7 +1,8 @@
 import { PaymentDetails } from "../settlements/PaymentDetails";
 import { useAdminView } from "./ViewMode";
 import { HistoryPanel } from "../room/HistoryPanel";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import type { FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { LockKeyhole, UserRound } from "lucide-react";
@@ -29,6 +30,11 @@ export function ProfilePage() {
   const [passwordNotice, setPasswordNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const client = useQueryClient();
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash === "#historia")
+      document.getElementById("historia")?.scrollIntoView({ block: "start" });
+  }, [hash]);
   if (!me) return null;
   async function save(event: FormEvent) {
     event.preventDefault();
@@ -191,7 +197,9 @@ export function ProfilePage() {
       </div>
       {adminView && <PaymentDetails />}
       <GoogleConnection />
-      <HistoryPanel />
+      <div id="historia">
+        <HistoryPanel />
+      </div>
     </>
   );
 }

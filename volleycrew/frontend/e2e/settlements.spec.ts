@@ -211,11 +211,9 @@ test.describe("meeting settlements", () => {
       ).json();
       const member = await player.newPage();
       await member.goto(`/meetings/${slot.id}`);
-      await member
-        .getByRole("button", { name: "Potwierdzam obecność" })
-        .click();
+      await member.getByRole("button", { name: "Gram", exact: true }).click();
       await expect(
-        member.getByRole("heading", { name: "Masz miejsce na boisku" }),
+        member.getByRole("heading", { name: "Grasz", exact: true }),
       ).toBeVisible();
       await page.goto(`/meetings/${slot.id}`);
       async function edit(label: string, value: string) {
@@ -234,7 +232,7 @@ test.describe("meeting settlements", () => {
       );
       await member.reload();
       await expect(
-        member.getByRole("heading", { name: "Masz miejsce na boisku" }),
+        member.getByRole("heading", { name: "Grasz", exact: true }),
       ).toBeVisible();
       await page.reload();
       await edit("Miejsce spotkania", "Sala zastępcza");
@@ -701,11 +699,10 @@ test.describe("meeting settlements", () => {
     try {
       const member = await player.newPage();
       await member.goto("/");
-      const homeReminder = member.locator(".settlement-reminder:visible");
+      // The Start screen shows one debt tile; it turns red past the reminder thresholds.
+      const homeReminder = member.locator(".home-debt.is-overdue");
       await expect(homeReminder).toContainText(pln(11001));
-      await homeReminder
-        .getByRole("link", { name: "Przejdź do rozliczeń" })
-        .click();
+      await homeReminder.click();
       const reminder = member.getByText("Zaległość wymaga rozliczenia.");
       await expect(reminder).toBeVisible();
       await pay(member, ...seed.charges.slice(5, 7));
@@ -713,9 +710,7 @@ test.describe("meeting settlements", () => {
       await expect(reminder).toBeVisible();
       await member.goto("/");
       await expect(homeReminder).toContainText(pln(10001));
-      await homeReminder
-        .getByRole("link", { name: "Przejdź do rozliczeń" })
-        .click();
+      await homeReminder.click();
       await pay(member, seed.charges[4]);
       await balances(member, "Moje saldo", [10000, 1001]);
       await expect(reminder).toHaveCount(0);

@@ -155,11 +155,9 @@ test("organizer can download and preview a signature sheet before the meeting", 
   expect(response.ok()).toBe(true);
   const meeting = await response.json();
   await page.goto(`/meetings/${meeting.id}`);
-  await page
-    .getByRole("button", { name: "Potwierdzam obecność", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Gram", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Masz miejsce na boisku" }),
+    page.getByRole("heading", { name: "Grasz", exact: true }),
   ).toBeVisible();
   const pdf = page.waitForResponse((response) =>
     response.url().includes(`/meetings/${meeting.id}/signature-list`),

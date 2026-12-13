@@ -13,8 +13,9 @@ test("choose a personal calendar, download ICS and keep cancelled meetings exclu
   const next = await (
     await context.request.get("/api/v1/meetings/next")
   ).json();
+  // The organizer's meeting page always offers the picker; players get it
+  // on Start once they are signed up.
   await page.goto("/");
-  await switchView(page, "Użytkownik");
   const trigger = page.getByRole("button", {
     name: "Dodaj do kalendarza",
     exact: true,

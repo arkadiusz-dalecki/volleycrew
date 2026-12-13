@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 
 it("recovers from a 503 response when the user retries", async () => {
@@ -30,9 +30,12 @@ it("recovers from a 503 response when the user retries", async () => {
     await screen.findByText("Usługa chwilowo niedostępna"),
   ).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Ponów połączenie" }));
-  expect(
-    await screen.findByText("Połączenie z usługą działa"),
-  ).toBeInTheDocument();
+  // A working connection needs no badge, so the warning simply disappears.
+  await waitFor(() =>
+    expect(
+      screen.queryByText("Usługa chwilowo niedostępna"),
+    ).not.toBeInTheDocument(),
+  );
   expect(fetchMock).toHaveBeenCalledTimes(2);
   client.clear();
 });

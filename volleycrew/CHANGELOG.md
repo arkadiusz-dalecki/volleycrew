@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.14
+
+- New player Start screen instead of the long meeting page: a greeting, one card with the next game (weekday and „za 2 dni”, date and hour, venue linked to a map, free seats with a fill bar) and one big „Gram” button with a smaller „Nie gram”. After signing up the card shows „Grasz · Drużyna A” (or the reserve place), „Dodaj do kalendarza” and a small „Nie mogę jednak grać” link with the same confirmation as before.
+- Below the card: teams (only when there is a split, with the player highlighted), „Kto gra” as initials with an expandable list of players, waiting and reserve, a debt tile when something is due (red past the existing reminder thresholds), the next two dates and the player's ranking place with its change.
+- Navigation has four tabs: Start, Terminy, Ranking, Rozliczenia. Organizers in organizer view keep „Ekipa” as the fifth tab on phones and see the same meeting page with „Prowadź” on Start as before.
+- Every user now has the account menu under the avatar: Mój profil, Moja historia obecności, adding the app to the phone and Wyloguj. The view switch is still only for organizers. The separate „Wyloguj” button is gone from the top bar.
+- Removed the red „Zaległe rozliczenia” banner from the top of every page (the red Rozliczenia tab, the Start tile and the dialog after signing up stay), the footer line and the „Połączenie z usługą działa” badge, which now appears only when the service is unreachable.
+- Simpler signup wording also on the meeting page: „Gram / Nie gram”, „Grasz”, „Rezerwa, 2. w kolejce”, „N wolnych miejsc z 14” and „Rezygnacja bez konsekwencji do pon., 14.12, 18:00”.
+- No new database migrations and no API changes. Back up before updating the Home Assistant app normally.
+
 ## 0.3.13
 
 - The organizer who receives payments no longer owes money to themselves. Their share still counts when the hall cost is split, but on „Rozliczenia” it shows as „Rozliczone”, never as an amount due, and it does not turn the „Rozliczenia” tab red or show the reminder after signing up.

@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { openPlayer } from "./admin-helpers";
+import { logoutAdmin, openPlayer } from "./admin-helpers";
 import { adminLogin } from "./auth-helpers";
 
 test("invite, remembered session, private username login, profile, reset and blocking", async ({
@@ -18,11 +18,11 @@ test("invite, remembered session, private username login, profile, reset and blo
   await page.getByLabel("Powtórz hasło", { exact: true }).fill("abcdefgh");
   await page.getByRole("button", { name: "Dołączam do gry" }).click();
   await expect(
-    page.getByRole("heading", { name: "Najbliższe spotkanie" }),
+    page.getByRole("heading", { level: 1, name: /^Cześć/ }),
   ).toBeVisible();
   await page.reload();
   await expect(
-    page.getByRole("heading", { name: "Najbliższe spotkanie" }),
+    page.getByRole("heading", { level: 1, name: /^Cześć/ }),
   ).toBeVisible();
   await page.goto("/profile");
   await expect(page.getByText("Twój status: Gość")).toBeVisible();
@@ -34,7 +34,7 @@ test("invite, remembered session, private username login, profile, reset and blo
     fullPage: true,
     scale: "css",
   });
-  await page.getByRole("button", { name: "Wyloguj" }).click();
+  await logoutAdmin(page);
   await expect(
     page.getByRole("heading", { name: "Dobrze Cię widzieć" }),
   ).toBeVisible();
@@ -71,7 +71,7 @@ test("invite, remembered session, private username login, profile, reset and blo
   await page.getByLabel("Powtórz nowe hasło", { exact: true }).fill("12345678");
   await page.getByRole("button", { name: "Ustaw nowe hasło" }).click();
   await expect(
-    page.getByRole("heading", { name: "Najbliższe spotkanie" }),
+    page.getByRole("heading", { level: 1, name: /^Cześć/ }),
   ).toBeVisible();
   await sheet.getByRole("button", { name: /^Zablokuj/ }).click();
   await sheet.getByRole("button", { name: "Potwierdź", exact: true }).click();

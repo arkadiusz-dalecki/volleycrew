@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { CircleCheck, CircleAlert, LoaderCircle, RotateCw } from "lucide-react";
+import { CircleAlert, RotateCw } from "lucide-react";
 import { api } from "../../lib/api/client";
 
 export function ServiceStatus() {
@@ -13,13 +13,7 @@ export function ServiceStatus() {
     refetchInterval: 30_000,
   });
 
-  if (status.isPending) {
-    return (
-      <div className="service-status" role="status">
-        <LoaderCircle size={15} className="spin" /> Łączymy z usługą…
-      </div>
-    );
-  }
+  // Shown only when something is wrong; a working connection needs no badge.
   if (status.isError) {
     return (
       <div className="service-status offline" role="status">
@@ -35,9 +29,5 @@ export function ServiceStatus() {
       </div>
     );
   }
-  return (
-    <div className="service-status" role="status">
-      <CircleCheck size={15} /> Połączenie z usługą działa
-    </div>
-  );
+  return null;
 }

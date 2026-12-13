@@ -1,13 +1,11 @@
 import { useAdminView } from "../features/auth/ViewMode";
 import { AccountMenu } from "../features/auth/AccountMenu";
-import { InstallApp } from "../features/install/InstallApp";
 import { PreviewProfiles } from "../features/auth/PreviewProfiles";
 import { AppEnvironment, ConnectionNotice } from "../components/AppEnvironment";
 import { lazy, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, message, unwrap } from "../lib/api/client";
 import { Protected } from "../features/auth/AuthPages";
-import { useSession } from "../features/auth/useSession";
 import {
   NavLink,
   Navigate,
@@ -18,15 +16,12 @@ import {
 } from "react-router-dom";
 import {
   CalendarDays,
-  CircleAlert,
   Wallet,
   House,
   Trophy,
-  UserRound,
   Volleyball,
   MapPin,
   ArrowRight,
-  LogOut,
   Users,
   LayoutGrid,
   Link2,
@@ -34,7 +29,6 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { dateLabel, hour } from "../features/meetings/dates";
-import { money } from "../features/settlements/money";
 import { DebtNoticeDialog } from "../features/settlements/DebtNotice";
 import { ServiceStatus } from "../features/system/ServiceStatus";
 
@@ -47,6 +41,11 @@ const SettlementsPage = lazy(() =>
 const AdminSettlementsPage = lazy(() =>
   import("../features/settlements/SettlementsPage").then((module) => ({
     default: module.AdminSettlementsPage,
+  })),
+);
+const HomePage = lazy(() =>
+  import("../features/home/HomePage").then((module) => ({
+    default: module.HomePage,
   })),
 );
 const MeetingPage = lazy(() =>
@@ -109,14 +108,14 @@ type NavItem = {
 };
 
 const navigation: NavItem[] = [
-  { path: "/", label: "Spotkanie", icon: House, end: true },
-  { path: "/calendar", label: "Kalendarz", icon: CalendarDays },
+  { path: "/", label: "Start", icon: House, end: true },
+  { path: "/calendar", label: "Terminy", icon: CalendarDays },
   { path: "/ranking", label: "Ranking", icon: Trophy },
   { path: "/settlements", label: "Rozliczenia", icon: Wallet },
-  { path: "/profile", label: "Mój profil", icon: UserRound },
 ];
 
-const adminLabels: Record<string, string> = {
+const pageLabels: Record<string, string> = {
+  "/profile": "Mój profil",
   "/admin": "Ekipa",
   "/admin/players": "Zawodnicy",
   "/admin/invites": "Zaproszenia",
@@ -230,28 +229,6 @@ function EmptyPage({
   );
 }
 
-function SettlementReminder({
-  due,
-  mobile = false,
-}: {
-  due: number;
-  mobile?: boolean;
-}) {
-  return (
-    <article
-      className={`venue settlement-reminder${mobile ? " settlement-reminder-mobile" : ""}`}
-    >
-      <CircleAlert size={20} aria-hidden="true" />
-      <span>Zaległe rozliczenia</span>
-      <strong>{money(due)}</strong>
-      <span>Do zapłaty</span>
-      <Link className="text-link" to="/settlements">
-        Przejdź do rozliczeń
-      </Link>
-    </article>
-  );
-}
-
 export function PrivateApp() {
   const adminView = useAdminView();
   const next = useQuery({
@@ -266,8 +243,6 @@ export function PrivateApp() {
       unwrap(await api.GET("/api/v1/me/settlements", { signal })),
     refetchInterval: 30_000,
   });
-  const session = useSession();
-  const isAdmin = session.data?.role === "admin";
   const teamSettlements = useQuery({
     queryKey: ["settlements", "admin"],
     queryFn: async ({ signal }) =>
@@ -283,7 +258,7 @@ export function PrivateApp() {
     ) ?? 0;
   const mobileItems: NavItem[] = adminView
     ? [
-        ...navigation.slice(0, 4),
+        ...navigation,
         { path: "/admin", label: "Ekipa", icon: Users, count: pending },
       ]
     : navigation;
@@ -307,13 +282,9 @@ export function PrivateApp() {
     }
   }
   const location = useLocation();
-  const overdueAmount =
-    settlements.data?.reminder && location.pathname !== "/settlements"
-      ? settlements.data.due
-      : null;
   const current =
     navigation.find((item) => item.path === location.pathname)?.label ??
-    adminLabels[location.pathname];
+    pageLabels[location.pathname];
   return (
     <div className="app-shell">
       <AppEnvironment />
@@ -335,7 +306,6 @@ export function PrivateApp() {
           </>
         )}
         <div className="sidebar-bottom">
-          {overdueAmount !== null && <SettlementReminder due={overdueAmount} />}
           <div className="venue">
             <MapPin size={20} />
             <span>Najbliższe spotkanie</span>
@@ -394,28 +364,11 @@ export function PrivateApp() {
             </span>
           </div>
           <div className="header-actions">
-            {isAdmin ? (
-              <AccountMenu busy={busy} onLogout={() => void logout()} />
-            ) : (
-              <>
-                <span className="header-note">{session.data?.first_name}</span>
-                <button
-                  className="button small"
-                  onClick={() => void logout()}
-                  disabled={busy}
-                >
-                  <LogOut size={16} />
-                  <span>Wyloguj</span>
-                </button>
-              </>
-            )}
+            <AccountMenu busy={busy} onLogout={() => void logout()} />
           </div>
         </header>
         <main id="main" className="content" tabIndex={-1}>
           <ConnectionNotice />
-          {overdueAmount !== null && (
-            <SettlementReminder due={overdueAmount} mobile />
-          )}
           <PreviewProfiles />
           <DebtNoticeDialog />
           {logoutError && (
@@ -433,7 +386,10 @@ export function PrivateApp() {
                   </Protected>
                 }
               />
-              <Route path="/" element={<MeetingPage />} />
+              <Route
+                path="/"
+                element={adminView ? <MeetingPage /> : <HomePage />}
+              />
               <Route path="/calendar" element={<CalendarPage />} />
               <Route path="/meetings/:id" element={<MeetingPage />} />
               <Route path="/ranking" element={<RankingPage />} />
@@ -501,11 +457,7 @@ export function PrivateApp() {
               />
             </Routes>
           </RouteContent>
-          <footer className="app-footer">
-            <span>VOLLEYCREW · GRAMY RAZEM</span>
-            <ServiceStatus />
-            <InstallApp />
-          </footer>
+          <ServiceStatus />
         </main>
       </div>
       <Navigation

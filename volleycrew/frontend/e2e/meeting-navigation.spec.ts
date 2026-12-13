@@ -71,11 +71,11 @@ test("changing dates preserves scroll position and the main screen layout", asyn
 
   await page
     .getByRole("navigation", { name: "Menu główne" })
-    .getByRole("link", { name: "Kalendarz" })
+    .getByRole("link", { name: "Terminy" })
     .or(
       page
         .getByRole("navigation", { name: "Nawigacja mobilna" })
-        .getByRole("link", { name: "Kalendarz" }),
+        .getByRole("link", { name: "Terminy" }),
     )
     .filter({ visible: true })
     .click();

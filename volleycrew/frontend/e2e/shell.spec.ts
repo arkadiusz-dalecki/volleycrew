@@ -10,7 +10,8 @@ test("shell calls the real API and navigation survives reload", async ({
   await expect(
     page.getByRole("heading", { name: "Najbliższe spotkanie" }),
   ).toBeVisible();
-  await expect(page.getByText("Połączenie z usługą działa")).toBeVisible();
+  // The connection badge only appears when the service is unreachable.
+  await expect(page.getByText("Połączenie z usługą działa")).toHaveCount(0);
   await page.screenshot({
     path: testInfo.outputPath("meeting.png"),
     fullPage: true,
@@ -27,13 +28,13 @@ test("shell calls the real API and navigation survives reload", async ({
     exact: true,
   });
   for (const [label, heading, path] of [
-    ["Kalendarz", "Kalendarz", "/calendar"],
+    ["Terminy", "Kalendarz", "/calendar"],
     ["Ranking", "Ranking ekipy", "/ranking"],
-    // On phones the organizer's fifth tab is "Ekipa"; the profile moves
-    // under the avatar menu.
+    // The organizer's fifth tab on phones is "Ekipa"; the profile lives
+    // under the avatar menu for everyone.
     testInfo.project.name !== "desktop"
       ? ["Ekipa", "Ekipa", "/admin"]
-      : ["Mój profil", "Mój profil", "/profile"],
+      : ["Rozliczenia", "Rozliczenia", "/settlements"],
   ]) {
     await nav.getByRole("link", { name: new RegExp(`^${label}`) }).click();
     await expect(page).toHaveURL(new RegExp(`${path}$`));

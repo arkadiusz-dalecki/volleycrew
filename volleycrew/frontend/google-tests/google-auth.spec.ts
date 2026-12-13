@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../e2e/fixtures";
+import { logoutAdmin } from "../e2e/admin-helpers";
 
 // Exercise the real admission limits. A fast automated multi-login flow must
 // honor Retry-After and retry the rejected click as a user would; never reset
@@ -84,7 +85,7 @@ test("connect Google with a password, log in through Google and disconnect", asy
     .fill("Player-test-passphrase-456");
   await authClick(page, "Dołączam do gry");
   await expect(
-    page.getByRole("heading", { name: "Najbliższe spotkanie" }),
+    page.getByRole("heading", { level: 1, name: /^Cześć/ }),
   ).toBeVisible();
   const player = await (await context.request.get("/api/v1/me")).json();
   await page.goto("/profile");
@@ -108,7 +109,7 @@ test("connect Google with a password, log in through Google and disconnect", asy
     path: info.outputPath("google-profile.png"),
     fullPage: true,
   });
-  await page.getByRole("button", { name: "Wyloguj" }).click();
+  await logoutAdmin(page);
   await page.screenshot({
     path: info.outputPath("google-login.png"),
     fullPage: true,
@@ -198,7 +199,7 @@ test("invite Google join offers editable names, creates no password and can add 
   ).toBe(true);
   await authClick(page, "Dołączam do gry");
   await expect(
-    page.getByRole("heading", { name: "Najbliższe spotkanie" }),
+    page.getByRole("heading", { level: 1, name: /^Cześć/ }),
   ).toBeVisible();
   const player = await (await context.request.get("/api/v1/me")).json();
   expect(player).toMatchObject({
@@ -218,7 +219,7 @@ test("invite Google join offers editable names, creates no password and can add 
       exact: false,
     }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Wyloguj" }).click();
+  await logoutAdmin(page);
   await authClick(page, "Zaloguj przez Google");
   await expect(
     page.getByRole("heading", { name: "Mój profil", exact: true }),
@@ -258,7 +259,7 @@ test("invite Google join offers editable names, creates no password and can add 
   await expect(
     page.getByRole("button", { name: "Połącz konto Google" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Wyloguj" }).click();
+  await logoutAdmin(page);
   await page
     .getByLabel("Login", { exact: true })
     .fill(`sso-${info.project.name}`);
