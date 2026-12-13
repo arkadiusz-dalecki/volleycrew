@@ -100,16 +100,14 @@ test("preliminary ELO court updates after signup and cancellation and shares adm
     publicPreview.getByText(/Ręczny podział administratora/),
   ).toBeVisible();
   await expect(publicPreview.locator("button.court-player")).toHaveCount(0);
-  await userPage
-    .getByRole("button", { name: "Potwierdzam obecność", exact: true })
-    .click();
+  await userPage.getByRole("button", { name: "Gram", exact: true }).click();
   await expect(publicPreview.locator(".court-player")).toHaveCount(5);
   await expect(publicPreview.getByText(/Wyrównane według ELO/)).toBeVisible();
   await page.clock.fastForward(31_000);
   await expect(preview.locator(".court-player")).toHaveCount(5);
   await expandParticipation(userPage);
   await userPage
-    .getByRole("button", { name: "Rezygnuję", exact: true })
+    .getByRole("button", { name: "Nie mogę jednak grać", exact: true })
     .click();
   await userPage
     .getByRole("dialog")

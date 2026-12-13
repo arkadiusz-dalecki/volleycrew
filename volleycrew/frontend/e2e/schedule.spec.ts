@@ -22,7 +22,7 @@ test("single exception, schedule preview, reconfirmation, stale organizer tab an
     .fill("Player-test-passphrase-456");
   await page.getByRole("button", { name: "Dołączam do gry" }).click();
   await expect(
-    page.getByRole("heading", { name: "Najbliższe spotkanie" }),
+    page.getByRole("heading", { level: 1, name: /^Cześć/ }),
   ).toBeVisible();
   const year =
     Number(process.env.E2E_CALENDAR_MONTH!.slice(0, 4)) +
@@ -33,11 +33,9 @@ test("single exception, schedule preview, reconfirmation, stale organizer tab an
     .getByRole("button", { name: /^Otwórz spotkanie:/ })
     .first()
     .click();
-  await page
-    .getByRole("button", { name: "Potwierdzam obecność", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Gram", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Masz miejsce na boisku" }),
+    page.getByRole("heading", { name: "Grasz", exact: true }),
   ).toBeVisible();
   const exceptionId = page.url().split("/").at(-1)!;
   const admin = await browser.newContext({
@@ -70,18 +68,16 @@ test("single exception, schedule preview, reconfirmation, stale organizer tab an
   ).toBeVisible();
   await page.getByRole("button", { name: "Potwierdzam nowy termin" }).click();
   await expect(
-    page.getByRole("heading", { name: "Masz miejsce na boisku" }),
+    page.getByRole("heading", { name: "Grasz", exact: true }),
   ).toBeVisible();
   await page.goto(`/calendar?month=${month}`);
   await page
     .getByRole("button", { name: /^Otwórz spotkanie:/ })
     .nth(1)
     .click();
-  await page
-    .getByRole("button", { name: "Potwierdzam obecność", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Gram", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Masz miejsce na boisku" }),
+    page.getByRole("heading", { name: "Grasz", exact: true }),
   ).toBeVisible();
   const regularId = page.url().split("/").at(-1)!;
   const stale = await admin.newPage();
@@ -143,7 +139,7 @@ test("single exception, schedule preview, reconfirmation, stale organizer tab an
   ).toBe(true);
   await page.getByRole("button", { name: "Potwierdzam nowy termin" }).click();
   await expect(
-    page.getByRole("heading", { name: "Masz miejsce na boisku" }),
+    page.getByRole("heading", { name: "Grasz", exact: true }),
   ).toBeVisible();
   await stale.getByRole("button", { name: "Potwierdzam odwołanie" }).click();
   await expect(
@@ -338,7 +334,7 @@ test("organizer changes and cancels a generated slot directly on its calendar ca
     .fill("Player-test-passphrase-456");
   await memberPage.getByRole("button", { name: "Dołączam do gry" }).click();
   await expect(
-    memberPage.getByRole("heading", { name: "Najbliższe spotkanie" }),
+    memberPage.getByRole("heading", { level: 1, name: /^Cześć/ }),
   ).toBeVisible();
   await memberPage.goto(`/calendar?month=${month}`);
   await expect(memberPage.locator(".agenda-card").first()).toBeVisible();

@@ -47,7 +47,7 @@ for (const prefix of [
         info.project.name === "webkit" ? "Nawigacja mobilna" : "Menu główne",
       exact: true,
     });
-    await nav.getByRole("link", { name: "Kalendarz", exact: true }).click();
+    await nav.getByRole("link", { name: "Terminy", exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`${prefix}/calendar$`));
     await expect(page.locator(".calendar-card")).toBeVisible();
     await settled();

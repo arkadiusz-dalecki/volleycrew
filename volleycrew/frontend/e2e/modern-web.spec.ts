@@ -164,7 +164,7 @@ test("modal scroll containment preserves the background position", async ({
   await expect(dialog).toHaveCount(0);
 });
 
-test("loading data keeps the footer outside the initial viewport", async ({
+test("loading data shows a loading card without a footer below it", async ({
   page,
   context,
 }) => {
@@ -183,20 +183,11 @@ test("loading data keeps the footer outside the initial viewport", async ({
     });
     await page.goto(path);
     await expect(page.locator(".loading-card").first()).toBeVisible();
-    // Wait for the private shell as well as the route chunk to load.
-    await expect(page.locator(".app-footer")).toBeAttached();
-    expect(
-      await page
-        .locator(".app-footer")
-        .evaluate((e) => e.getBoundingClientRect().top >= innerHeight),
-    ).toBe(true);
+    // The service footer is gone; the connection notice shows only on errors.
+    await expect(page.locator(".app-footer")).toHaveCount(0);
     release();
     await expect(page.locator(ready)).toBeVisible();
-    expect(
-      await page
-        .locator(".app-footer")
-        .evaluate((e) => e.getBoundingClientRect().top >= innerHeight),
-    ).toBe(true);
+    await expect(page.locator(".service-status")).toHaveCount(0);
     await page.unroute(endpoint);
   }
 });

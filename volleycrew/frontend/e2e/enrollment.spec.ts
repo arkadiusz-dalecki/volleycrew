@@ -24,7 +24,7 @@ test("distant signup, reserve, organizer proposal and explicit acceptance on ano
     .fill("Player-test-passphrase-456");
   await page.getByRole("button", { name: "Dołączam do gry" }).click();
   await expect(
-    page.getByRole("heading", { name: "Najbliższe spotkanie" }),
+    page.getByRole("heading", { level: 1, name: /^Cześć/ }),
   ).toBeVisible();
   const id = JSON.parse(process.env.E2E_ENROLLMENT_MEETINGS!)[
     info.project.name
@@ -43,15 +43,13 @@ test("distant signup, reserve, organizer proposal and explicit acceptance on ano
     })
     .click();
   await expect(page).toHaveURL(new RegExp(`/meetings/${id}$`));
-  await page
-    .getByRole("button", { name: "Potwierdzam obecność", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Gram", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Jesteś na rezerwie · miejsce 1" }),
+    page.getByRole("heading", { name: "Rezerwa, 1. w kolejce" }),
   ).toBeVisible();
   await page.reload();
   await expect(
-    page.getByRole("heading", { name: "Jesteś na rezerwie · miejsce 1" }),
+    page.getByRole("heading", { name: "Rezerwa, 1. w kolejce" }),
   ).toBeVisible();
   for (const width of info.project.name !== "desktop"
     ? [360, 390, 430]
@@ -75,7 +73,7 @@ test("distant signup, reserve, organizer proposal and explicit acceptance on ano
   await organizer.goto(`/meetings/${id}`);
   await expandParticipation(organizer);
   await organizer
-    .getByRole("button", { name: "Rezygnuję", exact: true })
+    .getByRole("button", { name: "Nie mogę jednak grać", exact: true })
     .click();
   await organizer
     .getByRole("button", { name: "Potwierdzam rezygnację" })
@@ -106,11 +104,11 @@ test("distant signup, reserve, organizer proposal and explicit acceptance on ano
   ).toHaveCount(0);
   await page.getByRole("button", { name: "Przyjmuję miejsce" }).click();
   await expect(
-    page.getByRole("heading", { name: "Masz miejsce na boisku" }),
+    page.getByRole("heading", { name: "Grasz", exact: true }),
   ).toBeVisible();
   await page.reload();
   await expect(
-    page.getByRole("heading", { name: "Masz miejsce na boisku" }),
+    page.getByRole("heading", { name: "Grasz", exact: true }),
   ).toBeVisible();
   await organizer.reload();
   await expect(

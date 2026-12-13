@@ -60,7 +60,7 @@ export async function expandParticipation(
 ) {
   const card = page.getByRole("region", { name: "Twój udział" });
   await card
-    .getByRole("button", { name: /^(Opcje|Rezygnuję|Potwierdzam obecność)$/ })
+    .getByRole("button", { name: /^(Opcje|Nie mogę jednak grać|Gram)$/ })
     .first()
     .waitFor();
   const toggle = card.getByRole("button", { name: "Opcje", exact: true });

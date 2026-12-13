@@ -84,7 +84,7 @@ test("admin can preview player screens and return from any route", async ({
   await switchView(page, "Użytkownik");
   await expect(page).toHaveURL(/\/$/);
   await expect(
-    page.getByRole("heading", { name: "Najbliższe spotkanie" }),
+    page.getByRole("heading", { level: 1, name: /^Cześć/ }),
   ).toBeVisible();
   await expect(page.locator(".room-panel")).toHaveCount(0);
   await switchView(page, "Administrator");
